@@ -8,6 +8,8 @@ import {
   type FloatingSide,
 } from '@/utils/floating'
 
+defineOptions({ inheritAttrs: false })
+
 export interface UiFloatingPanelProps {
   open: boolean
   anchor: HTMLElement | null
@@ -90,9 +92,33 @@ function onPointerDown(event: PointerEvent) {
 }
 
 function onKeyDown(event: KeyboardEvent) {
+  if (event.defaultPrevented) return
+  if (props.panelRole === 'menu' && panelRef.value) {
+    const options = Array.from(panelRef.value.querySelectorAll<HTMLButtonElement>('button:enabled'))
+    if (event.key === 'Tab') {
+      emit('close')
+      focusAnchor()
+      return
+    }
+    if (options.length && ['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+      event.preventDefault()
+      const index = options.indexOf(document.activeElement as HTMLButtonElement)
+      const next = event.key === 'Home' ? 0 : event.key === 'End' ? options.length - 1 : index + (event.key === 'ArrowUp' ? -1 : 1)
+      options[(next + options.length) % options.length].focus()
+      return
+    }
+  }
   if (event.key !== 'Escape') return
+  event.preventDefault()
   emit('close')
-  props.anchor?.focus()
+  focusAnchor()
+}
+
+function focusAnchor() {
+  const anchor = props.anchor
+  if (!anchor) return
+  const target = anchor.tabIndex >= 0 ? anchor : anchor.querySelector<HTMLElement>('button:enabled, input:enabled')
+  target?.focus({ preventScroll: true })
 }
 
 function addListeners() {
@@ -123,8 +149,10 @@ watch(
     removeListeners()
     if (!open) return
     await nextTick()
+    if (!props.open || !panelRef.value) return
     updatePosition()
     addListeners()
+    if (props.panelRole === 'menu') panelRef.value.querySelector<HTMLElement>('button:enabled')?.focus({ preventScroll: true })
   },
   { flush: 'post' },
 )
@@ -142,6 +170,7 @@ onBeforeUnmount(removeListeners)
       <div
         v-if="open"
         ref="panelRef"
+        v-bind="$attrs"
         :role="panelRole"
         :aria-label="ariaLabel"
         :data-floating-panel="panelRole"

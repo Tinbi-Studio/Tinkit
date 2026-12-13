@@ -92,7 +92,7 @@ onBeforeUnmount(() => {
             v-if="triggerMode === 'click'"
             type="button"
             class="btn btn-ghost btn-xs btn-circle h-5 w-5 text-base-content/50 hover:text-base-content"
-            @click="close"
+            aria-label="Tutup panel" @click="close"
           >
             <X class="h-3.5 w-3.5" />
           </button>

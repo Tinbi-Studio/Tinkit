@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, useId } from 'vue'
 import {
   ChevronDown,
   X,
@@ -59,6 +59,7 @@ const emit = defineEmits<{
   close: []
 }>()
 
+const listId = useId()
 const triggerRef = ref<HTMLElement | null>(null)
 const searchInputRef = ref<HTMLInputElement | null>(null)
 const isOpen = ref(false)
@@ -153,7 +154,8 @@ function selectOption(opt: SelectOption) {
   } else {
     emit('update:modelValue', opt.value)
     emit('change', opt.value)
-    isOpen.value = false
+    closeDropdown()
+    triggerRef.value?.focus()
   }
 }
 
@@ -193,6 +195,7 @@ function closeDropdown() {
   if (!isOpen.value) return
   isOpen.value = false
   searchQuery.value = ''
+  activeIndex.value = -1
   emit('close')
 }
 
@@ -226,21 +229,20 @@ function goToPage(page: number, event?: Event) {
 function handleKeyDown(event: KeyboardEvent) {
   if (props.disabled) return
 
-  if (event.key === 'ArrowDown') {
+  if (event.target instanceof HTMLButtonElement || event.isComposing) return
+  if (event.target === searchInputRef.value && ['ArrowLeft', 'ArrowRight'].includes(event.key)) return
+  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
     event.preventDefault()
-    if (!isOpen.value) {
-      toggleDropdown()
-      return
-    }
-    const len = paginatedOptions.value.length
-    if (len > 0) {
-      activeIndex.value = (activeIndex.value + 1) % len
-    }
-  } else if (event.key === 'ArrowUp') {
-    event.preventDefault()
-    const len = paginatedOptions.value.length
-    if (len > 0) {
-      activeIndex.value = (activeIndex.value - 1 + len) % len
+    if (!isOpen.value) toggleDropdown()
+    const options = paginatedOptions.value
+    const step = event.key === 'ArrowDown' ? 1 : -1
+    let next = activeIndex.value < 0 && step < 0 ? options.length : activeIndex.value
+    for (let i = 0; i < options.length; i++) {
+      next = (next + step + options.length) % options.length
+      if (!options[next].disabled) {
+        activeIndex.value = next
+        break
+      }
     }
   } else if (event.key === 'ArrowRight' && totalPages.value > 1) {
     if (currentPage.value < totalPages.value) {
@@ -267,6 +269,12 @@ function handleKeyDown(event: KeyboardEvent) {
 }
 
 const optionsListRef = ref<HTMLElement | null>(null)
+const activeOptionId = computed(() => isOpen.value && activeIndex.value >= 0 ? listId + '-' + activeIndex.value : undefined)
+watch(activeOptionId, id => {
+  if (id) document.getElementById(id)?.scrollIntoView?.({ block: 'nearest' })
+}, { flush: 'post' })
+
+watch(totalPages, pages => { currentPage.value = Math.min(pages, currentPage.value) })
 
 watch(currentPage, () => {
   if (optionsListRef.value) {
@@ -297,8 +305,12 @@ const sizeClasses = computed(() => {
     <!-- Multiselect Control Box -->
     <div
       ref="triggerRef"
-      tabindex="0"
+      :tabindex="disabled ? -1 : 0"
       role="combobox"
+      :aria-label="label || placeholder"
+      :aria-controls="isOpen ? listId : undefined"
+      :aria-activedescendant="activeOptionId"
+      :aria-invalid="error ? true : undefined"
       aria-haspopup="listbox"
       :aria-expanded="isOpen"
       :aria-disabled="disabled"
@@ -326,7 +338,7 @@ const sizeClasses = computed(() => {
               type="button"
               class="rounded-full p-0.5 opacity-65 hover:opacity-100 hover:bg-black/10 dark:hover:bg-white/10 transition-colors"
               :disabled="disabled"
-              @click="removeSelected(opt.value, $event)"
+              :aria-label="'Hapus ' + opt.label" @click="removeSelected(opt.value, $event)"
             >
               <X class="h-3 w-3" />
             </button>
@@ -398,6 +410,7 @@ const sizeClasses = computed(() => {
       :anchor="triggerRef"
       :offset="6"
       match-width
+      :id="listId"
       panel-role="listbox"
       aria-label="Pilihan"
       panel-class="flex flex-col overflow-hidden rounded-panel border border-[var(--border)] bg-[var(--surface-overlay)] shadow-xl"
@@ -415,9 +428,10 @@ const sizeClasses = computed(() => {
             />
             <input
               ref="searchInputRef"
+              role="combobox" aria-expanded="true" :aria-controls="listId" :aria-activedescendant="activeOptionId"
               v-model="searchQuery"
               type="text"
-              placeholder="Cari pilihan..."
+              placeholder="Cari pilihan..." aria-label="Cari pilihan"
               class="w-full rounded-field border border-[var(--border)] bg-[var(--surface-input)] pl-8 pr-3 py-1.5 text-xs text-base-content placeholder:text-[var(--text-faint)] focus:outline-none focus:border-[var(--accent)] focus:shadow-[0_0_0_2px_var(--ring)] transition-[border-color,box-shadow]"
               @keydown="handleKeyDown"
             />
@@ -429,6 +443,7 @@ const sizeClasses = computed(() => {
           <button
             v-for="(opt, idx) in paginatedOptions"
             :key="opt.value"
+            :id="listId + '-' + idx" role="option" :aria-selected="isOptionSelected(opt)"
             type="button"
             :disabled="opt.disabled"
             class="flex w-full items-center justify-between rounded-btn px-3 py-2 text-xs font-semibold text-left transition-colors"
@@ -437,7 +452,7 @@ const sizeClasses = computed(() => {
               isOptionSelected(opt)
                 ? 'bg-primary text-primary-content font-bold'
                 : 'text-[var(--text)] hover:bg-[var(--surface-hover)]',
-              activeIndex === idx ? 'ring-1 ring-primary/40 bg-[var(--surface-raised)] dark:bg-white/[0.06]' : '',
+              activeIndex === idx ? 'ring-2 ring-inset ring-[var(--text-muted)]' : '',
             ]"
             @click="selectOption(opt)"
           >
@@ -456,7 +471,7 @@ const sizeClasses = computed(() => {
                 <span class="truncate">{{ opt.label }}</span>
                 <span
                   v-if="opt.description"
-                  class="text-[10px] font-normal text-[var(--text-muted)] truncate"
+                  class="text-xs font-normal truncate" :class="isOptionSelected(opt) ? 'text-primary-content' : 'text-[var(--text-muted)]'"
                 >
                   {{ opt.description }}
                 </span>

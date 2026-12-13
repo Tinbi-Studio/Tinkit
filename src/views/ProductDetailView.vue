@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sanitizeRichText } from '@/utils/richText'
 import { computed, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useToast } from '@/stores/toast'
@@ -12,7 +13,6 @@ import {
   ShieldCheck,
   RotateCcw,
   Info,
-  Sparkles,
   Download,
   FileText,
   Package,
@@ -477,7 +477,7 @@ function savePricing() {
           <!-- Overview -->
           <template #overview>
             <div class="space-y-6">
-              <div class="prose-tinkit text-sm leading-relaxed text-base-content/80" v-html="product.description" />
+              <div class="prose-tinkit text-sm leading-relaxed text-base-content/80" v-html="sanitizeRichText(product.description)" />
 
               <div class="flex flex-wrap gap-2">
                 <UiBadge v-for="tag in product.tags" :key="tag" variant="primary" soft>{{ tag }}</UiBadge>
@@ -836,9 +836,6 @@ function savePricing() {
 
         <UiCard title="Info Penjual" subtitle="Toko resmi terverifikasi Tinkit" accent-top="accent">
           <div class="flex items-center gap-3">
-            <div class="flex h-12 w-12 items-center justify-center rounded-box bg-primary/12 text-primary">
-              <Sparkles class="h-6 w-6" />
-            </div>
             <div class="min-w-0">
               <p class="text-sm font-bold text-base-content">Tinkit Official Store</p>
               <p class="text-xs text-base-content/55">Jakarta · Bergabung 2021</p>

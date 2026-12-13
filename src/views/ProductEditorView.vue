@@ -10,7 +10,7 @@ import {
   type Product,
   type ProductStatus,
 } from '@/data/products'
-import { ArrowLeft, Save, Sparkles } from 'lucide-vue-next'
+import { ArrowLeft } from 'lucide-vue-next'
 import UiCard from '@/components/ui/UiCard.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiInput from '@/components/ui/UiInput.vue'
@@ -206,7 +206,7 @@ function save() {
         <UiButton variant="ghost" size="sm" class="border border-base-300" @click="goBack">
           Batalkan
         </UiButton>
-        <UiButton variant="primary" size="sm" :icon="Save" @click="save">
+        <UiButton variant="primary" size="sm" @click="save">
           {{ isEdit ? 'Simpan Perubahan' : 'Tambah ke Katalog' }}
         </UiButton>
       </div>
@@ -345,7 +345,7 @@ function save() {
               <UiButton variant="ghost" size="sm" class="border border-base-300" @click="goBack">
                 Batalkan
               </UiButton>
-              <UiButton variant="primary" size="sm" type="submit" :icon="isEdit ? Save : Sparkles">
+              <UiButton variant="primary" size="sm" type="submit">
                 {{ isEdit ? 'Simpan Perubahan' : 'Tambah ke Katalog' }}
               </UiButton>
             </div>

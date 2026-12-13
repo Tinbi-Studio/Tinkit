@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sanitizeRichText } from '@/utils/richText'
 import { ref, computed, onMounted, watch } from 'vue'
 import {
   Bold,
@@ -42,36 +43,43 @@ const emit = defineEmits<{
 
 const editorRef = ref<HTMLElement | null>(null)
 const showSourceCode = ref(false)
-const rawHtml = ref(props.modelValue)
+const rawHtml = ref(sanitizeRichText(props.modelValue))
 
 onMounted(() => {
   if (editorRef.value) {
-    editorRef.value.innerHTML = props.modelValue
+    editorRef.value.innerHTML = rawHtml.value
   }
 })
 
 watch(
   () => props.modelValue,
   (newVal) => {
-    rawHtml.value = newVal
-    if (editorRef.value && editorRef.value.innerHTML !== newVal) {
-      editorRef.value.innerHTML = newVal
+    const clean = sanitizeRichText(newVal)
+    if (showSourceCode.value && clean === sanitizeRichText(rawHtml.value)) return
+    rawHtml.value = clean
+    if (editorRef.value && editorRef.value.innerHTML !== clean) {
+      editorRef.value.innerHTML = clean
     }
   }
 )
 
 function syncFromEditor() {
   if (!editorRef.value) return
-  const html = editorRef.value.innerHTML
+  const html = sanitizeRichText(editorRef.value.innerHTML)
   rawHtml.value = html
   emit('update:modelValue', html)
 }
 
 function syncFromTextarea() {
-  emit('update:modelValue', rawHtml.value)
-  if (editorRef.value) {
-    editorRef.value.innerHTML = rawHtml.value
-  }
+  emit('update:modelValue', sanitizeRichText(rawHtml.value))
+}
+
+function paste(event: ClipboardEvent) {
+  const data = event.clipboardData
+  if (!data) return
+  const html = data.getData('text/html')
+  if (html) exec('insertHTML', sanitizeRichText(html))
+  else exec('insertText', data.getData('text/plain'))
 }
 
 function exec(command: string, value?: string) {
@@ -84,7 +92,7 @@ function exec(command: string, value?: string) {
 function insertLink() {
   if (showSourceCode.value) return
   const url = window.prompt('Masukkan URL tautan:', 'https://')
-  if (url && url !== 'https://') {
+  if (url && /^(https?:\/\/|mailto:|tel:)\S+$/i.test(url)) {
     exec('createLink', url)
   }
 }
@@ -92,6 +100,7 @@ function insertLink() {
 function toggleSource() {
   showSourceCode.value = !showSourceCode.value
   if (!showSourceCode.value && editorRef.value) {
+    rawHtml.value = sanitizeRichText(rawHtml.value)
     editorRef.value.innerHTML = rawHtml.value
   }
 }
@@ -115,7 +124,6 @@ const charCount = computed(() => plainText.value.length)
   <div class="w-full space-y-1.5">
     <div v-if="label" class="flex items-center justify-between">
       <span class="text-xs font-semibold text-[var(--text)]">{{ label }}</span>
-      <span class="badge badge-xs font-mono border-0 bg-[var(--accent-soft)] text-[var(--accent)]">WYSIWYG Editor</span>
     </div>
 
     <div class="rounded-box border border-[var(--border)] bg-[var(--surface-input)] overflow-hidden focus-within:border-[var(--accent)] focus-within:shadow-[0_0_0_3px_var(--ring)] transition-[border-color,box-shadow]">
@@ -126,7 +134,7 @@ const charCount = computed(() => plainText.value.length)
           type="button"
           class="btn btn-ghost btn-xs h-7 w-7 p-0"
           title="Tebal (Bold)"
-          @mousedown.prevent="exec('bold')"
+          @mousedown.prevent @click="exec('bold')"
         >
           <Bold class="h-3.5 w-3.5" />
         </button>
@@ -134,7 +142,7 @@ const charCount = computed(() => plainText.value.length)
           type="button"
           class="btn btn-ghost btn-xs h-7 w-7 p-0"
           title="Miring (Italic)"
-          @mousedown.prevent="exec('italic')"
+          @mousedown.prevent @click="exec('italic')"
         >
           <Italic class="h-3.5 w-3.5" />
         </button>
@@ -142,7 +150,7 @@ const charCount = computed(() => plainText.value.length)
           type="button"
           class="btn btn-ghost btn-xs h-7 w-7 p-0"
           title="Garis Bawah (Underline)"
-          @mousedown.prevent="exec('underline')"
+          @mousedown.prevent @click="exec('underline')"
         >
           <Underline class="h-3.5 w-3.5" />
         </button>
@@ -150,7 +158,7 @@ const charCount = computed(() => plainText.value.length)
           type="button"
           class="btn btn-ghost btn-xs h-7 w-7 p-0"
           title="Coret (Strikethrough)"
-          @mousedown.prevent="exec('strikeThrough')"
+          @mousedown.prevent @click="exec('strikeThrough')"
         >
           <Strikethrough class="h-3.5 w-3.5" />
         </button>
@@ -162,7 +170,7 @@ const charCount = computed(() => plainText.value.length)
           type="button"
           class="btn btn-ghost btn-xs h-7 w-7 p-0"
           title="Judul H2"
-          @mousedown.prevent="exec('formatBlock', 'H2')"
+          @mousedown.prevent @click="exec('formatBlock', 'H2')"
         >
           <Heading2 class="h-3.5 w-3.5" />
         </button>
@@ -170,7 +178,7 @@ const charCount = computed(() => plainText.value.length)
           type="button"
           class="btn btn-ghost btn-xs h-7 w-7 p-0"
           title="Subjudul H3"
-          @mousedown.prevent="exec('formatBlock', 'H3')"
+          @mousedown.prevent @click="exec('formatBlock', 'H3')"
         >
           <Heading3 class="h-3.5 w-3.5" />
         </button>
@@ -178,7 +186,7 @@ const charCount = computed(() => plainText.value.length)
           type="button"
           class="btn btn-ghost btn-xs h-7 w-7 p-0"
           title="Kutipan (Blockquote)"
-          @mousedown.prevent="exec('formatBlock', 'BLOCKQUOTE')"
+          @mousedown.prevent @click="exec('formatBlock', 'BLOCKQUOTE')"
         >
           <Quote class="h-3.5 w-3.5" />
         </button>
@@ -186,7 +194,7 @@ const charCount = computed(() => plainText.value.length)
           type="button"
           class="btn btn-ghost btn-xs h-7 w-7 p-0"
           title="Blok Kode"
-          @mousedown.prevent="exec('formatBlock', 'PRE')"
+          @mousedown.prevent @click="exec('formatBlock', 'PRE')"
         >
           <Code class="h-3.5 w-3.5" />
         </button>
@@ -198,7 +206,7 @@ const charCount = computed(() => plainText.value.length)
           type="button"
           class="btn btn-ghost btn-xs h-7 w-7 p-0"
           title="Daftar Poin (Bullet List)"
-          @mousedown.prevent="exec('insertUnorderedList')"
+          @mousedown.prevent @click="exec('insertUnorderedList')"
         >
           <List class="h-3.5 w-3.5" />
         </button>
@@ -206,7 +214,7 @@ const charCount = computed(() => plainText.value.length)
           type="button"
           class="btn btn-ghost btn-xs h-7 w-7 p-0"
           title="Daftar Angka (Numbered List)"
-          @mousedown.prevent="exec('insertOrderedList')"
+          @mousedown.prevent @click="exec('insertOrderedList')"
         >
           <ListOrdered class="h-3.5 w-3.5" />
         </button>
@@ -218,7 +226,7 @@ const charCount = computed(() => plainText.value.length)
           type="button"
           class="btn btn-ghost btn-xs h-7 w-7 p-0"
           title="Rata Kiri"
-          @mousedown.prevent="exec('justifyLeft')"
+          @mousedown.prevent @click="exec('justifyLeft')"
         >
           <AlignLeft class="h-3.5 w-3.5" />
         </button>
@@ -226,7 +234,7 @@ const charCount = computed(() => plainText.value.length)
           type="button"
           class="btn btn-ghost btn-xs h-7 w-7 p-0"
           title="Rata Tengah"
-          @mousedown.prevent="exec('justifyCenter')"
+          @mousedown.prevent @click="exec('justifyCenter')"
         >
           <AlignCenter class="h-3.5 w-3.5" />
         </button>
@@ -234,7 +242,7 @@ const charCount = computed(() => plainText.value.length)
           type="button"
           class="btn btn-ghost btn-xs h-7 w-7 p-0"
           title="Rata Kanan"
-          @mousedown.prevent="exec('justifyRight')"
+          @mousedown.prevent @click="exec('justifyRight')"
         >
           <AlignRight class="h-3.5 w-3.5" />
         </button>
@@ -246,7 +254,7 @@ const charCount = computed(() => plainText.value.length)
           type="button"
           class="btn btn-ghost btn-xs h-7 w-7 p-0"
           title="Sisipkan Tautan"
-          @mousedown.prevent="insertLink"
+          @mousedown.prevent @click="insertLink"
         >
           <LinkIcon class="h-3.5 w-3.5" />
         </button>
@@ -254,7 +262,7 @@ const charCount = computed(() => plainText.value.length)
           type="button"
           class="btn btn-ghost btn-xs h-7 w-7 p-0"
           title="Batalkan (Undo)"
-          @mousedown.prevent="exec('undo')"
+          @mousedown.prevent @click="exec('undo')"
         >
           <RotateCcw class="h-3.5 w-3.5" />
         </button>
@@ -262,7 +270,7 @@ const charCount = computed(() => plainText.value.length)
           type="button"
           class="btn btn-ghost btn-xs h-7 w-7 p-0"
           title="Bersihkan Format"
-          @mousedown.prevent="exec('removeFormat')"
+          @mousedown.prevent @click="exec('removeFormat')"
         >
           <Eraser class="h-3.5 w-3.5" />
         </button>
@@ -291,6 +299,8 @@ const charCount = computed(() => plainText.value.length)
         class="rich-editor-content p-4 text-sm text-[var(--text)] focus:outline-none leading-relaxed overflow-y-auto"
         :style="{ minHeight }"
         :data-placeholder="placeholder"
+        role="textbox" aria-multiline="true" :aria-label="label || placeholder"
+        @paste.prevent="paste" @drop.prevent
         @input="syncFromEditor"
       />
 
@@ -300,7 +310,7 @@ const charCount = computed(() => plainText.value.length)
         v-model="rawHtml"
         class="w-full p-4 font-mono text-xs bg-[var(--surface-input)] text-[var(--accent)] border-t border-[var(--border)] focus:outline-none resize-y"
         :style="{ minHeight }"
-        @input="syncFromTextarea"
+        aria-label="Sumber HTML" @input="syncFromTextarea"
       />
 
       <!-- Editor Footer Stats -->

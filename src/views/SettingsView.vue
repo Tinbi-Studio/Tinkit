@@ -17,7 +17,6 @@ import {
   Laptop,
   Globe,
   Clock,
-  Zap,
   Mail,
   CalendarDays,
   MessageSquare,
@@ -25,7 +24,6 @@ import {
   Lock,
   Webhook,
   ScrollText,
-  Rocket,
   TrendingUp,
 } from 'lucide-vue-next'
 import { formatIDR } from '@/data/products'
@@ -192,7 +190,6 @@ const plans: RadioCardOption[] = [
     title: 'Starter',
     subtitle: 'Untuk tim kecil',
     description: '5 seat, 1 workspace, dukungan email pada jam kerja.',
-    icon: Rocket,
     badge: 'Rp 499rb/bln',
     badgeVariant: 'info',
     meta: '5 seat',
@@ -324,7 +321,6 @@ const digestOptions: RadioCardOption[] = [
     title: 'Real-time',
     subtitle: 'Notifikasi seketika',
     description: 'Setiap event penting dikirim langsung ke kanal terpilih.',
-    icon: Zap,
     badge: 'Instant',
     badgeVariant: 'warning',
   },

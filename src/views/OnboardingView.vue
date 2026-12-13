@@ -12,10 +12,8 @@ import {
   ShoppingBag,
   Building2,
   Globe,
-  Rocket,
   ShieldCheck,
   Layers,
-  Zap,
   KeyRound,
   Mail,
   Phone,
@@ -61,7 +59,7 @@ const steps = [
   { id: 'workspace', title: 'Workspace', subtitle: 'Identitas toko', icon: Store },
   { id: 'business', title: 'Profil Bisnis', subtitle: 'Skala & target', icon: Boxes },
   { id: 'team', title: 'Tim', subtitle: 'Kolaborator & fitur', icon: Users },
-  { id: 'activate', title: 'Aktivasi', subtitle: 'Tinjau & mulai', icon: Rocket },
+  { id: 'activate', title: 'Aktivasi', subtitle: 'Tinjau & mulai', icon: CheckCircle2 },
 ]
 
 const form = ref({
@@ -652,7 +650,6 @@ onUnmounted(() => {
                 @click="finish"
               >
                 <UiSpinner v-if="finishing" size="xs" />
-                <Rocket v-else class="h-4 w-4" />
                 {{ finishing ? 'Mengaktifkan...' : 'Aktifkan Workspace' }}
               </UiButton>
             </div>
@@ -697,7 +694,6 @@ onUnmounted(() => {
           <UiAccordion :items="onboardingTips" variant="separated" />
 
           <UiButton variant="ghost" size="sm" block class="border border-base-300" @click="skipStep">
-            <Zap class="h-4 w-4" />
             Lewati & gunakan pengaturan default
           </UiButton>
         </aside>

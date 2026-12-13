@@ -5,6 +5,12 @@ export interface ExportColumn {
   label: string
 }
 
+export function csvCell(value: unknown): string {
+  let text = String(value ?? '')
+  if (typeof value === 'string' && /^\s*[=+@-]/.test(text)) text = "'" + text
+  return '"' + text.replace(/"/g, '""') + '"'
+}
+
 function escapeHtml(value: unknown): string {
   return String(value ?? '')
     .replace(/&/g, '&amp;')
@@ -24,24 +30,15 @@ export function exportToCSV<T extends Record<string, any>>(
 ) {
   if (!rows.length) return
 
-  const headerLine = columns.map((c) => `"${c.label.replace(/"/g, '""')}"`).join(',')
-  const dataLines = rows.map((row) =>
-    columns
-      .map((col) => `"${String(row[col.key] ?? '').replace(/"/g, '""')}"`)
-      .join(','),
-  )
+  const headerLine = columns.map(c => csvCell(c.label)).join(',')
+  const dataLines = rows.map(row => columns.map(col => csvCell(row[col.key])).join(','))
 
   const csvString = '\uFEFF' + [headerLine, ...dataLines].join('\r\n')
   const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' })
   triggerDownload(blob, `${filename}-${formatTimestamp()}.csv`)
 }
 
-/**
- * 2. Export data to Microsoft Excel SpreadsheetML (.xlsx / XML Workbook)
- * Zero external library bloat — generates a styled Excel workbook with header fill,
- * borders, auto-fit columns, and proper data types.
- */
-export function exportToXLSX<T extends Record<string, any>>(
+export async function exportToXLSX<T extends Record<string, any>>(
   columns: ExportColumn[],
   rows: T[],
   options?: {
@@ -52,92 +49,19 @@ export function exportToXLSX<T extends Record<string, any>>(
 ) {
   if (!rows.length) return
 
-  const filename = options?.filename ?? 'tinkit-data'
-  const sheetName = options?.sheetName ?? 'Data Export'
-  const reportTitle = options?.title ?? 'Tinkit Enterprise Data Report'
-
-  const headerCellsXml = columns
-    .map(
-      (col) =>
-        `<Cell ss:StyleID="sHeader"><Data ss:Type="String">${escapeHtml(col.label)}</Data></Cell>`,
-    )
-    .join('')
-
-  const bodyRowsXml = rows
-    .map((row, rIdx) => {
-      const styleId = rIdx % 2 === 1 ? 'sRowAlt' : 'sRow'
-      const cells = columns
-        .map((col) => {
-          const rawVal = row[col.key]
-          const isNum = typeof rawVal === 'number' && !Number.isNaN(rawVal)
-          const dataType = isNum ? 'Number' : 'String'
-          return `<Cell ss:StyleID="${styleId}"><Data ss:Type="${dataType}">${escapeHtml(rawVal)}</Data></Cell>`
-        })
-        .join('')
-      return `<Row ss:Height="22">${cells}</Row>`
-    })
-    .join('\n')
-
-  const colWidthsXml = columns
-    .map(() => `<Column ss:AutoFitWidth="1" ss:Width="135"/>`)
-    .join('')
-
-  const workbookXml = `<?xml version="1.0" encoding="UTF-8"?>
-<?mso-application progid="Excel.Sheet"?>
-<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
- xmlns:o="urn:schemas-microsoft-com:office:office"
- xmlns:x="urn:schemas-microsoft-com:office:excel"
- xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
- <Styles>
-  <Style ss:ID="Default" ss:Name="Normal">
-   <Alignment ss:Vertical="Center"/>
-   <Font ss:FontName="Calibri" ss:Size="11" ss:Color="#222831"/>
-  </Style>
-  <Style ss:ID="sTitle">
-   <Font ss:FontName="Calibri" ss:Size="14" ss:Bold="1" ss:Color="#222831"/>
-   <Alignment ss:Vertical="Center"/>
-  </Style>
-  <Style ss:ID="sHeader">
-   <Font ss:FontName="Calibri" ss:Size="11" ss:Bold="1" ss:Color="#FFFFFF"/>
-   <Interior ss:Color="#222831" ss:Pattern="Solid"/>
-   <Alignment ss:Vertical="Center" ss:Horizontal="Left"/>
-   <Borders>
-    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#4E54D4"/>
-   </Borders>
-  </Style>
-  <Style ss:ID="sRow">
-   <Interior ss:Color="#FFFFFF" ss:Pattern="Solid"/>
-   <Borders>
-    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E6E7EC"/>
-   </Borders>
-  </Style>
-  <Style ss:ID="sRowAlt">
-   <Interior ss:Color="#F7F7F9" ss:Pattern="Solid"/>
-   <Borders>
-    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E6E7EC"/>
-   </Borders>
-  </Style>
- </Styles>
- <Worksheet ss:Name="${escapeHtml(sheetName)}">
-  <Table>
-   ${colWidthsXml}
-   <Row ss:Height="28">
-    <Cell ss:StyleID="sTitle" ss:MergeAcross="${Math.max(0, columns.length - 1)}">
-     <Data ss:Type="String">${escapeHtml(reportTitle)} — Exported ${new Date().toLocaleDateString('id-ID')}</Data>
-    </Cell>
-   </Row>
-   <Row ss:Height="26">
-    ${headerCellsXml}
-   </Row>
-   ${bodyRowsXml}
-  </Table>
- </Worksheet>
-</Workbook>`
-
-  const blob = new Blob([workbookXml], {
-    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;charset=utf-8;',
-  })
-  triggerDownload(blob, `${filename}-${formatTimestamp()}.xlsx`)
+  const { default: writeWorkbook } = await import('write-excel-file/browser')
+  const blob = await writeWorkbook([
+    [{ value: options?.title ?? 'Tinkit', fontWeight: 'bold', columnSpan: columns.length }],
+    columns.map(col => ({ value: col.label, backgroundColor: '#222831', textColor: '#FFFFFF' })),
+    ...rows.map(row => columns.map(col => {
+      const value = row[col.key]
+      return Number.isFinite(value) ? Number(value) : String(value ?? '')
+    })),
+  ], {
+    sheet: options?.sheetName ?? 'Data Export',
+    columns: columns.map(() => ({ width: 24 })),
+  }).toBlob()
+  triggerDownload(blob, (options?.filename ?? 'tinkit-data') + '-' + formatTimestamp() + '.xlsx')
 }
 
 /**
@@ -171,11 +95,6 @@ export function exportToPDF<T extends Record<string, any>>(
     )
     .join('')
 
-  const reportFont = typeof document === 'undefined'
-    ? "'Inter', system-ui, sans-serif"
-    : getComputedStyle(document.documentElement).getPropertyValue('--font-sans').trim()
-      || "'Inter', system-ui, sans-serif"
-
   const htmlDoc = `<!DOCTYPE html>
 <html lang="id">
 <head>
@@ -183,7 +102,7 @@ export function exportToPDF<T extends Record<string, any>>(
   <title>${escapeHtml(title)}</title>
   <style>
     @page { size: A4 landscape; margin: 14mm; }
-    * { box-sizing: border-box; font-family: ${reportFont}; }
+    * { box-sizing: border-box; font-family: system-ui, sans-serif; }
     body { margin: 0; color: #222831; background: #fff; font-size: 12px; }
     .header { display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #222831; padding-bottom: 12px; margin-bottom: 16px; }
     .brand { display: flex; align-items: center; gap: 10px; }
@@ -218,24 +137,15 @@ export function exportToPDF<T extends Record<string, any>>(
     <span>Generated by Tinkit Enterprise UI</span>
     <span>Total Records: ${rows.length}</span>
   </div>
-  <script>
-    window.onload = async function() {
-      await Promise.all([
-        document.fonts?.ready ?? Promise.resolve(),
-        new Promise(function(resolve) { setTimeout(resolve, 250); }),
-      ]);
-      window.print();
-    };
-  </script>
 </body>
 </html>`
 
   const printWin = window.open('', '_blank', 'width=1024,height=768')
-  if (printWin) {
-    printWin.document.open()
-    printWin.document.write(htmlDoc)
-    printWin.document.close()
-  }
+  if (!printWin) return false
+  const doc = new DOMParser().parseFromString(htmlDoc, 'text/html')
+  printWin.document.replaceChild(printWin.document.importNode(doc.documentElement, true), printWin.document.documentElement)
+  printWin.print()
+  return true
 }
 
 function formatTimestamp(): string {

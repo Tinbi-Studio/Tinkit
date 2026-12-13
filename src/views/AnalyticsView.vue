@@ -4,13 +4,12 @@ import { useToast } from '@/stores/toast'
 import {
   BarChart3,
   TrendingUp,
-  ShoppingCart,
   Target,
   Download,
   CalendarDays,
   Info,
   Database,
-  Sparkles,
+  Link2,
   FileText,
   Plus,
   MoreHorizontal,
@@ -159,7 +158,7 @@ const acquisitionItems: ListItem[] = [
   { id: 'direct', title: 'Direct', subtitle: '86.410 sesi', icon: MousePointerClick, variant: 'info', meta: '26%' },
   { id: 'social', title: 'Social Media', subtitle: '58.230 sesi', icon: Users, variant: 'secondary', meta: '18%' },
   { id: 'email', title: 'Email Campaign', subtitle: '39.740 sesi', icon: Mail, variant: 'success', meta: '12%' },
-  { id: 'referral', title: 'Referral', subtitle: '19.360 sesi', icon: Sparkles, variant: 'warning', meta: '6%' },
+  { id: 'referral', title: 'Referral', subtitle: '19.360 sesi', icon: Link2, variant: 'warning', meta: '6%' },
 ]
 
 const channelRows: ChannelRow[] = [
@@ -215,7 +214,6 @@ const analystTimeline: TimelineItem[] = [
     description: 'Segmentasi pelanggan berulang dengan penawaran bundling audio.',
     time: '25 Okt 2026, 10:00',
     variant: 'primary',
-    icon: Sparkles,
     badge: 'Campaign',
   },
   {
@@ -496,46 +494,34 @@ onUnmounted(() => {
     </div>
 
     <!-- KPI -->
-    <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
       <UiStatCard
-        layout="vertical"
+        layout="horizontal"
         title="Pendapatan Bersih"
         :value="formatIDR(731000000)"
-        change="+21.8%"
-        trend="up"
         description="Dibanding periode sebelumnya"
         variant="primary"
-        :icon="TrendingUp"
       />
       <UiStatCard
-        layout="vertical"
+        layout="horizontal"
         title="Total Pesanan"
         value="21.874"
-        change="+12.4%"
-        trend="up"
         description="Semua kanal penjualan"
         variant="info"
-        :icon="ShoppingCart"
       />
       <UiStatCard
-        layout="vertical"
+        layout="horizontal"
         title="Conversion Rate"
         value="4.8%"
-        change="+0.6 pt"
-        trend="up"
         description="Sesi unik menjadi transaksi"
         variant="success"
-        :icon="Target"
       />
       <UiStatCard
-        layout="vertical"
+        layout="horizontal"
         title="Average Order Value"
         :value="formatIDR(4450000)"
-        change="-2.1%"
-        trend="down"
         description="Nilai transaksi rata-rata"
         variant="warning"
-        :icon="BarChart3"
       />
     </div>
 

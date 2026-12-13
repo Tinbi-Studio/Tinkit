@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sanitizeRichText } from '@/utils/richText'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import {
@@ -131,7 +132,7 @@ function moveCurrent(target: 'archive' | 'trash') {
 
       <div
         class="mail-body text-sm leading-relaxed text-[var(--text)] [&>p]:mb-3 [&>ul]:mb-3 [&>ul]:list-disc [&>ul]:pl-5 [&>ol]:mb-3 [&>ol]:list-decimal [&>ol]:pl-5"
-        v-html="message.body"
+        v-html="sanitizeRichText(message.body)"
       />
 
       <div v-if="message.attachments.length" class="mt-6 border-t border-[var(--border)] pt-4">

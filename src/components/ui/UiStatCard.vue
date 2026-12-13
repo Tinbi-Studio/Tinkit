@@ -30,7 +30,7 @@ withDefaults(defineProps<UiStatCardProps>(), {
   <!-- Layout 1: CRM Vertical Card (Icon top-left, Trend top-right, Value + Label + Pill below) -->
   <div v-if="layout === 'vertical'" class="card h-full">
     <div class="card-body p-5 flex flex-col justify-between gap-4">
-      <div class="flex items-start justify-between gap-2">
+      <div v-if="icon || change" class="flex items-start justify-between gap-2">
         <component
           v-if="icon"
           :is="icon"
@@ -73,13 +73,13 @@ withDefaults(defineProps<UiStatCardProps>(), {
 
   <!-- Layout 2: Tinkit Horizontal Stat Card (Left: Title, Value + Change, Description | Right: Soft Square Avatar Icon) -->
   <div v-else class="card h-full">
-    <div class="card-body p-5 flex flex-row items-start justify-between gap-3">
+    <div class="card-body p-4 sm:p-4 flex flex-row items-start justify-between gap-3">
       <div class="space-y-1">
         <span class="text-sm font-normal text-base-content/80 block">
           {{ title }}
         </span>
         <div class="flex items-baseline gap-2 flex-wrap">
-          <h4 class="text-2xl font-semibold text-base-content tracking-tight">
+          <h4 class="text-xl font-semibold text-base-content tracking-tight">
             {{ value }}
           </h4>
           <span
@@ -96,7 +96,7 @@ withDefaults(defineProps<UiStatCardProps>(), {
             ({{ change }})
           </span>
         </div>
-        <p v-if="description" class="text-xs text-base-content/55">
+        <p v-if="description" class="text-xs text-[var(--text-muted)]">
           {{ description }}
         </p>
       </div>

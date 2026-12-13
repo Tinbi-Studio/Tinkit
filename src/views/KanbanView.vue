@@ -1,13 +1,9 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
 import {
-  CheckCircle2,
-  Clock,
-  Kanban,
   Plus,
   RotateCcw,
   Search,
-  Sparkles,
   Trash2,
   X,
 } from 'lucide-vue-next'
@@ -298,60 +294,10 @@ function deleteActiveTask() {
       </div>
     </div>
 
-    <!-- Sprint Summary KPI Cards -->
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      <div class="card p-4 flex flex-col justify-between">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-medium text-[var(--text-muted)]">Total Tugas Sprint</span>
-          <span class="flex h-8 w-8 items-center justify-center rounded-btn bg-primary/12 text-primary">
-            <Kanban class="h-4 w-4" />
-          </span>
-        </div>
-        <div class="mt-2 flex items-baseline justify-between">
-          <span class="text-2xl font-bold text-base-content">{{ boardMetrics.total }}</span>
-          <UiBadge variant="primary" size="sm" soft>5 Kolom Aktif</UiBadge>
-        </div>
-      </div>
-
-      <div class="card p-4 flex flex-col justify-between">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-medium text-[var(--text-muted)]">Sedang Dikerjakan</span>
-          <span class="flex h-8 w-8 items-center justify-center rounded-btn bg-info/12 text-info">
-            <Clock class="h-4 w-4" />
-          </span>
-        </div>
-        <div class="mt-2 flex items-baseline justify-between">
-          <span class="text-2xl font-bold text-base-content">{{ boardMetrics.inProgress }}</span>
-          <UiBadge variant="info" size="sm" soft>In Progress</UiBadge>
-        </div>
-      </div>
-
-      <div class="card p-4 flex flex-col justify-between">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-medium text-[var(--text-muted)]">Menunggu Review QA</span>
-          <span class="flex h-8 w-8 items-center justify-center rounded-btn bg-warning/15 text-warning">
-            <Sparkles class="h-4 w-4" />
-          </span>
-        </div>
-        <div class="mt-2 flex items-baseline justify-between">
-          <span class="text-2xl font-bold text-base-content">{{ boardMetrics.inReview }}</span>
-          <UiBadge variant="warning" size="sm" soft>In Review</UiBadge>
-        </div>
-      </div>
-
-      <div class="card p-4 flex flex-col justify-between">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-medium text-[var(--text-muted)]">Tingkat Penyelesaian</span>
-          <span class="flex h-8 w-8 items-center justify-center rounded-btn bg-success/12 text-success">
-            <CheckCircle2 class="h-4 w-4" />
-          </span>
-        </div>
-        <div class="mt-2 flex items-baseline justify-between">
-          <span class="text-2xl font-bold text-base-content">{{ boardMetrics.completionPct }}%</span>
-          <UiBadge variant="success" size="sm" soft>{{ boardMetrics.done }} Selesai</UiBadge>
-        </div>
-      </div>
-    </div>
+    <p class="text-sm text-[var(--text-muted)]">
+      {{ boardMetrics.done }} dari {{ boardMetrics.total }} tugas selesai ({{ boardMetrics.completionPct }}%).
+      {{ boardMetrics.inProgress }} sedang dikerjakan dan {{ boardMetrics.inReview }} menunggu review.
+    </p>
 
     <!-- Filter & Search Toolbar -->
     <div class="card p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">

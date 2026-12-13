@@ -1,6 +1,12 @@
 <script setup lang="ts">
+import { useField } from '@/utils/useField'
+
+defineOptions({ inheritAttrs: false })
+const { fieldId, messageId, controlAttrs } = useField()
+
 export interface UiInputProps {
   modelValue?: string | number
+  id?: string
   label?: string
   placeholder?: string
   type?: string
@@ -32,10 +38,10 @@ function onInput(event: Event) {
 </script>
 
 <template>
-  <label class="flex flex-col gap-1.5 w-full">
-    <span v-if="label" class="label-text">
+  <div class="flex flex-col gap-1.5 w-full" :class="$attrs.class" :style="$attrs.style as string">
+    <label v-if="label" :for="id ?? fieldId" class="label-text">
       {{ label }}
-    </span>
+    </label>
     <div class="relative flex items-center">
       <div
         v-if="$slots['icon-left']"
@@ -45,6 +51,8 @@ function onInput(event: Event) {
       </div>
       <input
         :type="type"
+        v-bind="controlAttrs(error, hint)"
+        :id="id ?? fieldId"
         :value="modelValue"
         :placeholder="placeholder"
         :disabled="disabled"
@@ -65,11 +73,11 @@ function onInput(event: Event) {
         <slot name="icon-right" />
       </div>
     </div>
-    <span v-if="error" class="text-xs font-medium text-error">
+    <span v-if="error" :id="messageId" role="alert" class="text-xs font-medium text-error">
       {{ error }}
     </span>
-    <span v-else-if="hint" class="label-text-alt">
+    <span v-else-if="hint" :id="messageId" class="label-text-alt">
       {{ hint }}
     </span>
-  </label>
+  </div>
 </template>

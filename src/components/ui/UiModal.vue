@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref, watch, nextTick } from 'vue'
+import { ref, useId } from 'vue'
 import { X } from 'lucide-vue-next'
-import { animateModalIn, animateModalOut } from '@/utils/gsap'
-import { lockScroll, unlockScroll } from '@/utils/scrollLock'
+import { useDialog } from '@/utils/useDialog'
 
 export interface UiModalProps {
   modelValue: boolean
@@ -18,61 +17,17 @@ const props = withDefaults(defineProps<UiModalProps>(), {
 })
 
 const modalBoxRef = ref<HTMLElement | null>(null)
-let isLocked = false
+const titleId = useId()
 
 const emit = defineEmits<{
   'update:modelValue': [value: boolean]
 }>()
 
-watch(
-  () => props.modelValue,
-  async (isOpen) => {
-    if (isOpen) {
-      if (!isLocked) {
-        lockScroll()
-        isLocked = true
-      }
-      await nextTick()
-      if (modalBoxRef.value) {
-        animateModalIn(modalBoxRef.value)
-      }
-    } else {
-      if (isLocked) {
-        unlockScroll()
-        isLocked = false
-      }
-    }
-  },
-  { immediate: true },
-)
-
 function close() {
-  if (modalBoxRef.value) {
-    animateModalOut(modalBoxRef.value, () => {
-      emit('update:modelValue', false)
-    })
-  } else {
-    emit('update:modelValue', false)
-  }
+  emit('update:modelValue', false)
 }
 
-function onKeydown(e: KeyboardEvent) {
-  if (e.key === 'Escape' && props.modelValue) {
-    close()
-  }
-}
-
-onMounted(() => {
-  window.addEventListener('keydown', onKeydown)
-})
-
-onUnmounted(() => {
-  window.removeEventListener('keydown', onKeydown)
-  if (isLocked) {
-    unlockScroll()
-    isLocked = false
-  }
-})
+useDialog(() => props.modelValue, modalBoxRef, close)
 
 const widthClass = {
   sm: 'max-w-sm',
@@ -99,12 +54,15 @@ const widthClass = {
       >
         <div
           ref="modalBoxRef"
-          class="card card-bordered max-h-[calc(100dvh-2rem)] w-full overflow-hidden shadow-2xl"
+          role="dialog" aria-modal="true" tabindex="-1"
+          :aria-labelledby="title ? titleId : undefined"
+          :aria-label="title ? undefined : 'Dialog'"
+          class="card card-bordered outline-none max-h-[calc(100dvh-2rem)] w-full overflow-hidden shadow-2xl"
           :class="widthClass[maxWidth]"
         >
           <div class="flex shrink-0 items-start justify-between gap-4 border-b border-base-300/70 px-6 py-4">
             <div>
-              <h3 v-if="title" class="text-lg font-bold text-base-content">
+              <h3 v-if="title" :id="titleId" class="text-lg font-bold text-base-content">
                 {{ title }}
               </h3>
               <p v-if="subtitle" class="text-xs text-base-content/60 mt-0.5">
@@ -121,13 +79,13 @@ const widthClass = {
             </button>
           </div>
 
-          <div class="min-h-0 flex-1 overflow-y-auto p-6">
+          <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5">
             <slot />
           </div>
 
           <div
             v-if="$slots.footer"
-            class="flex shrink-0 items-center justify-end gap-2 border-t border-base-300/70 bg-base-200/40 px-6 py-3.5 rounded-b-box"
+            class="flex flex-wrap shrink-0 items-center justify-end gap-2 border-t border-base-300/70 bg-base-200/40 px-6 py-3.5 rounded-b-box"
           >
             <slot name="footer" :close="close" />
           </div>

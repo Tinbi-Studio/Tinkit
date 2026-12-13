@@ -108,17 +108,19 @@ const classes = computed(() => {
     :type="type"
     :class="classes"
     :disabled="disabled || loading"
+    :aria-busy="loading || undefined"
     :title="title"
     :aria-label="title"
     :aria-pressed="active"
     @click="handleClick"
   >
     <Loader2 v-if="loading" class="animate-spin shrink-0" :class="iconSizeClass" />
-    <template v-else>
+    <template v-if="!loading">
       <slot name="icon-left" />
       <component :is="icon" v-if="icon" :class="iconSizeClass" class="shrink-0" />
       <slot />
       <slot name="icon-right" />
     </template>
+    <span v-else-if="!isIconButton"><slot>Memuat…</slot></span>
   </button>
 </template>

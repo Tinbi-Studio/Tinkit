@@ -4,7 +4,6 @@ import {
   XCircle,
   AlertTriangle,
   Info,
-  Sparkles,
   X,
 } from 'lucide-vue-next'
 import { useToastStore } from '@/stores/toast'
@@ -14,6 +13,7 @@ import gsap from 'gsap'
 const toastStore = useToastStore()
 
 function onToastEnter(el: Element, done: () => void) {
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return done()
   gsap.fromTo(
     el,
     {
@@ -34,6 +34,7 @@ function onToastEnter(el: Element, done: () => void) {
 }
 
 function onToastLeave(el: Element, done: () => void) {
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return done()
   gsap.to(el, {
     opacity: 0,
     y: 20,
@@ -52,8 +53,6 @@ function getIcon(variant: ToastVariant) {
       return XCircle
     case 'warning':
       return AlertTriangle
-    case 'primary':
-      return Sparkles
     case 'info':
     default:
       return Info
@@ -95,8 +94,8 @@ function getIconContainerClasses(variant: ToastVariant) {
 
 <template>
   <div
-    class="fixed bottom-5 right-5 z-[var(--z-toast)] flex flex-col-reverse gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"
-    role="region"
+    class="fixed bottom-5 right-0 sm:right-5 z-[var(--z-toast)] flex flex-col-reverse gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"
+    role="region" aria-live="polite" aria-relevant="additions"
     aria-label="Notifikasi Toast"
   >
     <TransitionGroup
@@ -107,14 +106,15 @@ function getIconContainerClasses(variant: ToastVariant) {
       <div
         v-for="toast in toastStore.toasts"
         :key="toast.id"
-        class="pointer-events-auto flex items-start gap-3 rounded-box border p-3.5 shadow-xl backdrop-blur-md transition-colors"
+        class="pointer-events-auto flex items-start gap-3 rounded-box border p-3.5 shadow-lg transition-colors"
         :class="getCardClasses(toast.variant)"
       >
         <div
+          v-if="toast.variant !== 'primary' && toast.variant !== 'info'"
           class="flex h-8 w-8 shrink-0 items-center justify-center rounded-btn mt-0.5"
           :class="getIconContainerClasses(toast.variant)"
         >
-          <component :is="getIcon(toast.variant)" class="h-4 w-4" />
+          <component aria-hidden="true" :is="getIcon(toast.variant)" class="h-4 w-4" />
         </div>
 
         <div class="flex-1 min-w-0 pr-1">

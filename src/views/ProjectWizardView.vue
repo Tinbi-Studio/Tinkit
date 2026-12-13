@@ -3,17 +3,15 @@ import { ref } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useToast } from '@/stores/toast'
 import {
-  Rocket,
+  FileText,
   Layers,
   Users,
   CheckCircle2,
   ArrowLeft,
   ArrowRight,
   Send,
-  Sparkles,
   Cpu,
   Boxes,
-  Zap,
 } from 'lucide-vue-next'
 import UiStepper from '@/components/ui/UiStepper.vue'
 import UiSelect from '@/components/ui/UiSelect.vue'
@@ -31,7 +29,7 @@ const toast = useToast()
 const currentStep = ref(Number(route.query.step) || 0)
 
 const steps = [
-  { id: 'info', title: 'Informasi Dasar', subtitle: 'Identitas & jadwal', icon: Rocket },
+  { id: 'info', title: 'Informasi Dasar', subtitle: 'Identitas & jadwal', icon: FileText },
   { id: 'stack', title: 'Arsitektur & Stack', subtitle: 'Teknologi & skala', icon: Layers },
   { id: 'team', title: 'Tim & Dokumen', subtitle: 'Kolaborator & berkas', icon: Users },
   { id: 'review', title: 'Tinjau & Rilis', subtitle: 'Konfirmasi akhir', icon: CheckCircle2 },
@@ -105,8 +103,6 @@ const architectureOptions: RadioCardOption[] = [
     title: 'Serverless Edge',
     subtitle: 'Event-driven Scale-to-Zero',
     description: 'Eksekusi berbasis fungsi terdistribusi di edge network tanpa perlu konfigurasi atau patching VM server.',
-    icon: Zap,
-    badge: 'Ultra Fast',
     badgeVariant: 'warning',
     tags: ['Edge Workers', 'Zero-Idle'],
     meta: 'Global Edge',
@@ -174,7 +170,6 @@ function submitProject() {
         </p>
       </div>
       <span class="badge badge-soft badge-primary gap-1.5 px-3 py-1 text-xs font-medium self-start sm:self-auto">
-        <Sparkles class="h-3.5 w-3.5" />
         Step {{ currentStep + 1 }} of {{ steps.length }}
       </span>
     </div>

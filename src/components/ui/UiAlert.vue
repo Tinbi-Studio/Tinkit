@@ -5,7 +5,6 @@ import {
   CheckCircle2,
   AlertTriangle,
   XCircle,
-  Sparkles,
   X,
 } from 'lucide-vue-next'
 import type { ColorVariant } from '@/types/theme'
@@ -18,11 +17,13 @@ export interface UiAlertProps {
   solid?: boolean
   title?: string
   dismissible?: boolean
+  showIcon?: boolean
 }
 
 const props = withDefaults(defineProps<UiAlertProps>(), {
   variant: 'info',
-  styleType: 'accent-left',
+  styleType: 'soft',
+  showIcon: undefined,
   solid: false,
   title: undefined,
   dismissible: false,
@@ -42,10 +43,6 @@ function getIcon(variant: ColorVariant) {
       return XCircle
     case 'warning':
       return AlertTriangle
-    case 'primary':
-    case 'secondary':
-    case 'accent':
-      return Sparkles
     case 'info':
     case 'neutral':
     default:
@@ -162,13 +159,14 @@ function handleDismiss() {
       v-if="visible"
       class="flex w-full items-start gap-3.5 rounded-box p-4 text-sm transition-all shadow-none"
       :class="styleClasses"
-      role="alert"
+      :role="variant === 'error' || variant === 'warning' ? 'alert' : 'status'"
     >
       <div
+        v-if="showIcon ?? ['warning', 'error', 'success'].includes(variant)"
         class="flex h-8 w-8 shrink-0 items-center justify-center rounded-btn"
         :class="iconBoxClasses"
       >
-        <component :is="getIcon(variant)" class="h-4 w-4" />
+        <component aria-hidden="true" :is="getIcon(variant)" class="h-4 w-4" />
       </div>
 
       <div class="flex-1 min-w-0 pt-0.5">

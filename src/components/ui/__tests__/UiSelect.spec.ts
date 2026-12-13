@@ -29,6 +29,23 @@ describe('UiSelect floating panel', () => {
     wrapper.unmount()
   })
 
+  it('skips disabled choices and restores focus on keyboard selection', async () => {
+    const wrapper = mount(UiSelect, {
+      props: { searchable: false, options: [{ label: 'A', value: 'A', disabled: true }, { label: 'B', value: 'B' }] },
+      attachTo: document.body,
+    })
+    const control = wrapper.get('[role=combobox]')
+    await control.trigger('keydown', { key: 'ArrowDown' })
+    await flush()
+    const id = control.attributes('aria-activedescendant')
+    expect(id).toBeTruthy()
+    expect(document.getElementById(id ?? '')?.textContent?.trim()).toBe('B')
+    await control.trigger('keydown', { key: 'Enter' })
+    expect(wrapper.emitted('update:modelValue')?.[0]).toEqual(['B'])
+    expect(document.activeElement).toBe(control.element)
+    wrapper.unmount()
+  })
+
   it('selects an option and closes the panel', async () => {
     const wrapper = mount(UiSelect, {
       props: { modelValue: '', options: ['Alpha', 'Beta'] },

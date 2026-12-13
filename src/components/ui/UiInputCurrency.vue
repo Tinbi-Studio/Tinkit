@@ -71,6 +71,7 @@ export const DEFAULT_CURRENCIES: CurrencyConfig[] = [
 </script>
 
 <script setup lang="ts">
+import 'flag-icons/css/flag-icons.min.css'
 import { ref, computed, watch, nextTick } from 'vue'
 import { ChevronDown, Check, Search, X } from 'lucide-vue-next'
 import UiFloatingPanel from '@/components/ui/UiFloatingPanel.vue'

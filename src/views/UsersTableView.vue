@@ -1,33 +1,17 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useToast } from '@/stores/toast'
 import {
   Search,
-  UserPlus,
-  FileSpreadsheet,
-  FileText,
   Trash2,
-  Edit3,
-  Eye,
   ArrowUpDown,
-  Users,
-  UserCheck,
-  Clock,
-  Crown,
-  Monitor,
-  PieChart,
-  User,
   ChevronLeft,
   ChevronRight,
-  ChevronDown,
-  Check,
 } from 'lucide-vue-next'
-import UiStatCard from '@/components/ui/UiStatCard.vue'
 import UiModal from '@/components/ui/UiModal.vue'
 import UiEmptyState from '@/components/ui/UiEmptyState.vue'
 import UiSelect from '@/components/ui/UiSelect.vue'
 import { exportToXLSX, exportToPDF } from '@/utils/exportData'
-import UiFloatingPanel from '@/components/ui/UiFloatingPanel.vue'
 
 interface UserRecord {
   id: number
@@ -39,24 +23,23 @@ interface UserRecord {
   plan: string
   status: 'Active' | 'Pending' | 'Inactive'
   joinedAt: string
-  avatarBg: string
 }
 
 const toast = useToast()
 
 const users = ref<UserRecord[]>([
-  { id: 1, name: 'Arif Budiman', handle: '@arifb', email: 'arif.budiman@tinkit.example', role: 'Admin', department: 'Engineering', plan: 'Enterprise', status: 'Active', joinedAt: '12 Jan 2024', avatarBg: 'avatar-soft-primary' },
-  { id: 2, name: 'Rina Kartika', handle: '@rinak', email: 'rina.kartika@tinkit.example', role: 'Maintainer', department: 'Design Studio', plan: 'Team', status: 'Active', joinedAt: '04 Feb 2024', avatarBg: 'avatar-soft-info' },
-  { id: 3, name: 'Dimas Pratama', handle: '@dimasp', email: 'dimas.pratama@tinkit.example', role: 'Editor', department: 'Engineering', plan: 'Company', status: 'Active', joinedAt: '19 Mar 2024', avatarBg: 'avatar-soft-warning' },
-  { id: 4, name: 'Nadia Putri', handle: '@nadiap', email: 'nadia.putri@tinkit.example', role: 'Author', department: 'Product', plan: 'Basic', status: 'Pending', joinedAt: '28 Apr 2024', avatarBg: 'avatar-soft-error' },
-  { id: 5, name: 'Fajar Nugroho', handle: '@fajarn', email: 'fajar.nugroho@tinkit.example', role: 'Subscriber', department: 'Marketing', plan: 'Basic', status: 'Active', joinedAt: '15 Mei 2024', avatarBg: 'avatar-soft-success' },
-  { id: 6, name: 'Siti Aminah', handle: '@sitia', email: 'siti.aminah@tinkit.example', role: 'Admin', department: 'Finance', plan: 'Enterprise', status: 'Active', joinedAt: '02 Jun 2024', avatarBg: 'avatar-soft-primary' },
-  { id: 7, name: 'Hendra Wijaya', handle: '@hendraw', email: 'hendra.wijaya@tinkit.example', role: 'Maintainer', department: 'Engineering', plan: 'Team', status: 'Inactive', joinedAt: '21 Jul 2024', avatarBg: 'avatar-soft-secondary' },
-  { id: 8, name: 'Maya Sari', handle: '@mayas', email: 'maya.sari@tinkit.example', role: 'Editor', department: 'Customer Success', plan: 'Company', status: 'Active', joinedAt: '09 Agu 2024', avatarBg: 'avatar-soft-warning' },
-  { id: 9, name: 'Reza Rahadian', handle: '@rezar', email: 'reza.rahadian@tinkit.example', role: 'Author', department: 'Design Studio', plan: 'Team', status: 'Active', joinedAt: '14 Sep 2024', avatarBg: 'avatar-soft-info' },
-  { id: 10, name: 'Larasati Dewi', handle: '@larasatid', email: 'larasati.dewi@tinkit.example', role: 'Subscriber', department: 'Product', plan: 'Basic', status: 'Pending', joinedAt: '30 Okt 2024', avatarBg: 'avatar-soft-success' },
-  { id: 11, name: 'Bima Sakti', handle: '@bimas', email: 'bima.sakti@tinkit.example', role: 'Editor', department: 'Engineering', plan: 'Enterprise', status: 'Active', joinedAt: '11 Nov 2024', avatarBg: 'avatar-soft-primary' },
-  { id: 12, name: 'Putri Ayu', handle: '@putria', email: 'putri.ayu@tinkit.example', role: 'Subscriber', department: 'Marketing', plan: 'Basic', status: 'Inactive', joinedAt: '05 Des 2024', avatarBg: 'avatar-soft-error' },
+  { id: 1, name: 'Arif Budiman', handle: '@arifb', email: 'arif.budiman@tinkit.example', role: 'Admin', department: 'Engineering', plan: 'Enterprise', status: 'Active', joinedAt: '12 Jan 2024' },
+  { id: 2, name: 'Rina Kartika', handle: '@rinak', email: 'rina.kartika@tinkit.example', role: 'Maintainer', department: 'Design Studio', plan: 'Team', status: 'Active', joinedAt: '04 Feb 2024' },
+  { id: 3, name: 'Dimas Pratama', handle: '@dimasp', email: 'dimas.pratama@tinkit.example', role: 'Editor', department: 'Engineering', plan: 'Company', status: 'Active', joinedAt: '19 Mar 2024' },
+  { id: 4, name: 'Nadia Putri', handle: '@nadiap', email: 'nadia.putri@tinkit.example', role: 'Author', department: 'Product', plan: 'Basic', status: 'Pending', joinedAt: '28 Apr 2024' },
+  { id: 5, name: 'Fajar Nugroho', handle: '@fajarn', email: 'fajar.nugroho@tinkit.example', role: 'Subscriber', department: 'Marketing', plan: 'Basic', status: 'Active', joinedAt: '15 Mei 2024' },
+  { id: 6, name: 'Siti Aminah', handle: '@sitia', email: 'siti.aminah@tinkit.example', role: 'Admin', department: 'Finance', plan: 'Enterprise', status: 'Active', joinedAt: '02 Jun 2024' },
+  { id: 7, name: 'Hendra Wijaya', handle: '@hendraw', email: 'hendra.wijaya@tinkit.example', role: 'Maintainer', department: 'Engineering', plan: 'Team', status: 'Inactive', joinedAt: '21 Jul 2024' },
+  { id: 8, name: 'Maya Sari', handle: '@mayas', email: 'maya.sari@tinkit.example', role: 'Editor', department: 'Customer Success', plan: 'Company', status: 'Active', joinedAt: '09 Agu 2024' },
+  { id: 9, name: 'Reza Rahadian', handle: '@rezar', email: 'reza.rahadian@tinkit.example', role: 'Author', department: 'Design Studio', plan: 'Team', status: 'Active', joinedAt: '14 Sep 2024' },
+  { id: 10, name: 'Larasati Dewi', handle: '@larasatid', email: 'larasati.dewi@tinkit.example', role: 'Subscriber', department: 'Product', plan: 'Basic', status: 'Pending', joinedAt: '30 Okt 2024' },
+  { id: 11, name: 'Bima Sakti', handle: '@bimas', email: 'bima.sakti@tinkit.example', role: 'Editor', department: 'Engineering', plan: 'Enterprise', status: 'Active', joinedAt: '11 Nov 2024' },
+  { id: 12, name: 'Putri Ayu', handle: '@putria', email: 'putri.ayu@tinkit.example', role: 'Subscriber', department: 'Marketing', plan: 'Basic', status: 'Inactive', joinedAt: '05 Des 2024' },
 ])
 
 // Filters & Sorting
@@ -68,7 +51,7 @@ const sortField = ref<'name' | 'role' | 'department'>('name')
 const sortAsc = ref(true)
 
 const roleOptions = [
-  { label: 'Select Role (All)', value: 'ALL' },
+  { label: 'Semua peran', value: 'ALL' },
   { label: 'Admin', value: 'Admin' },
   { label: 'Author', value: 'Author' },
   { label: 'Editor', value: 'Editor' },
@@ -77,7 +60,7 @@ const roleOptions = [
 ]
 
 const departmentOptions = [
-  { label: 'Select Department (All)', value: 'ALL' },
+  { label: 'Semua departemen', value: 'ALL' },
   { label: 'Engineering', value: 'Engineering' },
   { label: 'Design Studio', value: 'Design Studio' },
   { label: 'Product', value: 'Product' },
@@ -87,7 +70,7 @@ const departmentOptions = [
 ]
 
 const statusOptions = [
-  { label: 'Select Status (All)', value: 'ALL' },
+  { label: 'Semua status', value: 'ALL' },
   { label: 'Active', value: 'Active' },
   { label: 'Pending', value: 'Pending' },
   { label: 'Inactive', value: 'Inactive' },
@@ -97,15 +80,8 @@ const statusOptions = [
 const currentPage = ref(1)
 const pageSize = ref(7)
 const pageSizeOptions = [5, 7, 10, 25]
-const showPageSizeMenu = ref(false)
-const pageSizeRef = ref<HTMLElement | null>(null)
 const selectedIds = ref<number[]>([])
-
-function selectPageSize(size: number) {
-  pageSize.value = size
-  currentPage.value = 1
-  showPageSizeMenu.value = false
-}
+watch(pageSize, () => { currentPage.value = 1 })
 
 const userExportCols = [
   { key: 'name', label: 'Full Name' },
@@ -117,20 +93,24 @@ const userExportCols = [
   { key: 'status', label: 'Status' },
 ]
 
-function handleExportUsersXLSX() {
-  exportToXLSX(userExportCols, filteredUsers.value, {
-    filename: 'tinkit-users-list',
-    sheetName: 'Users Directory',
-    title: 'Tinkit Enterprise Users Directory',
-  })
-  toast.success('Ekspor XLSX Berhasil', `${filteredUsers.value.length} data pengguna berhasil diekspor ke Excel.`)
+async function handleExportUsersXLSX() {
+  if (!filteredUsers.value.length) return
+  try {
+    await exportToXLSX(userExportCols, filteredUsers.value, {
+      filename: 'tinkit-users-list', sheetName: 'Users Directory', title: 'Direktori pengguna',
+    })
+    toast.success('File Excel berhasil dibuat')
+  } catch {
+    toast.error('Ekspor gagal', 'Coba lagi atau gunakan PDF.')
+  }
 }
 
 function handleExportUsersPDF() {
-  exportToPDF(userExportCols, filteredUsers.value, {
+  if (!filteredUsers.value.length) return
+  const opened = exportToPDF(userExportCols, filteredUsers.value, {
     title: 'Tinkit Enterprise Users Directory',
   })
-  toast.info('Menyiapkan PDF', 'Jendela cetak laporan PDF telah dibuka.')
+  if (!opened) toast.error('Jendela cetak diblokir', 'Izinkan pop-up untuk mencetak PDF.')
 }
 
 const filteredUsers = computed(() => {
@@ -160,6 +140,9 @@ const paginatedUsers = computed(() => {
 })
 
 const totalPages = computed(() => Math.max(1, Math.ceil(filteredUsers.value.length / pageSize.value)))
+
+watch([searchQuery, roleFilter, departmentFilter, statusFilter], () => { currentPage.value = 1 })
+watch(totalPages, pages => { currentPage.value = Math.min(pages, currentPage.value) })
 
 const allVisibleSelected = computed(() => {
   if (paginatedUsers.value.length === 0) return false
@@ -202,12 +185,14 @@ function resetFilters() {
 
 function deleteSelected() {
   const count = selectedIds.value.length
+  if (!window.confirm('Hapus ' + count + ' pengguna terpilih?')) return
   users.value = users.value.filter((u) => !selectedIds.value.includes(u.id))
   selectedIds.value = []
   toast.warning('Pengguna Dihapus', `${count} akun pengguna telah dihapus dari daftar.`)
 }
 
 function deleteSingleUser(user: UserRecord) {
+  if (!window.confirm('Hapus pengguna ' + user.name + '?')) return
   users.value = users.value.filter((u) => u.id !== user.id)
   selectedIds.value = selectedIds.value.filter((id) => id !== user.id)
   toast.warning('Pengguna Dihapus', `${user.name} telah dihapus.`)
@@ -215,6 +200,16 @@ function deleteSingleUser(user: UserRecord) {
 
 // Add User Modal
 const showAddModal = ref(false)
+const editing = ref<UserRecord | null>(null)
+const preview = ref<UserRecord | null>(null)
+function openUser(user?: UserRecord) {
+  editing.value = user ?? null
+  newUser.value = {
+    name: user?.name ?? '', email: user?.email ?? '', role: user?.role ?? 'Editor',
+    department: user?.department ?? '', plan: user?.plan ?? 'Team',
+  }
+  showAddModal.value = true
+}
 const newUser = ref({
   name: '',
   email: '',
@@ -228,8 +223,18 @@ function handleAddUser() {
     toast.error('Data Belum Lengkap', 'Harap isi nama lengkap dan alamat email.')
     return
   }
+  if (users.value.some(user => user.id !== editing.value?.id && user.email.toLowerCase() === newUser.value.email.trim().toLowerCase())) {
+    toast.error('Email sudah terdaftar', 'Gunakan alamat email lain.')
+    return
+  }
+  if (editing.value) {
+    Object.assign(editing.value, newUser.value, { name: newUser.value.name.trim(), email: newUser.value.email.trim() })
+    showAddModal.value = false
+    toast.success('Data pengguna disimpan')
+    return
+  }
   const id = Math.max(0, ...users.value.map((u) => u.id)) + 1
-  const handle = '@' + (newUser.value.name.toLowerCase().replace(/\s+/g, '').slice(0, 8) || `user${id}`)
+  const handle = '@' + (newUser.value.name.trim().toLowerCase().replace(/\s+/g, '').slice(0, 8) || `user${id}`)
   users.value.unshift({
     id,
     name: newUser.value.name.trim(),
@@ -240,19 +245,10 @@ function handleAddUser() {
     plan: newUser.value.plan,
     status: 'Active',
     joinedAt: 'Baru saja',
-    avatarBg: 'avatar-soft-primary',
   })
   showAddModal.value = false
   toast.success('Pengguna Ditambahkan', `${newUser.value.name} berhasil didaftarkan.`)
   newUser.value = { name: '', email: '', role: 'Editor', department: 'Engineering', plan: 'Team' }
-}
-
-const roleMeta: Record<UserRecord['role'], { icon: any; colorClass: string }> = {
-  Admin: { icon: Crown, colorClass: 'text-primary' },
-  Author: { icon: Monitor, colorClass: 'text-error' },
-  Editor: { icon: Edit3, colorClass: 'text-warning' },
-  Maintainer: { icon: PieChart, colorClass: 'text-info' },
-  Subscriber: { icon: User, colorClass: 'text-success' },
 }
 
 const statusBadgeMap: Record<UserRecord['status'], string> = {
@@ -272,53 +268,14 @@ function getInitials(name: string) {
 </script>
 
 <template>
-  <div class="space-y-6">
-    <!-- Top 4 Horizontal Stat Cards -->
-    <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
-      <UiStatCard
-        layout="horizontal"
-        title="Session"
-        value="21,459"
-        change="+29%"
-        trend="up"
-        description="Total Users"
-        variant="primary"
-        :icon="Users"
-      />
-      <UiStatCard
-        layout="horizontal"
-        title="Paid Users"
-        value="4,567"
-        change="+18%"
-        trend="up"
-        description="Last week analytics"
-        variant="error"
-        :icon="UserPlus"
-      />
-      <UiStatCard
-        layout="horizontal"
-        title="Active Users"
-        value="19,860"
-        change="-14%"
-        trend="down"
-        description="Last week analytics"
-        variant="success"
-        :icon="UserCheck"
-      />
-      <UiStatCard
-        layout="horizontal"
-        title="Pending Users"
-        value="237"
-        change="+42%"
-        trend="up"
-        description="Last week analytics"
-        variant="warning"
-        :icon="Clock"
-      />
+  <div class="space-y-4">
+    <div>
+      <h1 class="text-2xl font-semibold tracking-tight">Pengguna</h1>
+      <p class="mt-1 text-sm text-[var(--text-muted)]">Data contoh · {{ users.length }} pengguna, {{ users.filter(user => user.status === 'Active').length }} aktif, {{ users.filter(user => user.status === 'Pending').length }} menunggu.</p>
     </div>
 
-    <!-- Main Users List Card (Search Filters + Action Toolbar + Table + Pagination) -->
-    <div class="card overflow-visible">
+    <!-- Main Users List Card (Filter pengguna + Action Toolbar + Table + Pagination) -->
+    <div class="card card-bordered overflow-visible">
       <!-- 1. Search Filters Header Section -->
       <div class="p-5">
         <h5 class="card-title mb-4">Search Filters</h5>
@@ -327,19 +284,19 @@ function getInitials(name: string) {
             v-model="roleFilter"
             :options="roleOptions"
             placeholder="Select Role"
-            @update:model-value="currentPage = 1"
+            :clearable="false"
           />
           <UiSelect
             v-model="departmentFilter"
             :options="departmentOptions"
             placeholder="Select Department"
-            @update:model-value="currentPage = 1"
+            :clearable="false"
           />
           <UiSelect
             v-model="statusFilter"
             :options="statusOptions"
             placeholder="Select Status"
-            @update:model-value="currentPage = 1"
+            :clearable="false"
           />
         </div>
       </div>
@@ -348,56 +305,9 @@ function getInitials(name: string) {
       <div class="flex flex-col gap-3 border-t border-base-300/80 px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
         <!-- Left: Custom Polished Per-Page Selector + Bulk Delete -->
         <div class="flex flex-wrap items-center gap-3">
-          <div
-            ref="pageSizeRef"
-            class="relative inline-flex items-center"
-          >
-            <button
-              type="button"
-              class="inline-flex h-9 items-center gap-2 rounded-btn border border-base-300 bg-base-100 px-3 text-xs font-medium text-base-content transition-all hover:border-base-content/40 focus:outline-none"
-              :class="showPageSizeMenu ? 'border-primary ring-2 ring-primary/20' : ''"
-              @click="showPageSizeMenu = !showPageSizeMenu"
-            >
-              <span class="text-base-content/55">Show</span>
-              <span class="rounded bg-primary/15 px-1.5 py-0.5 font-mono text-xs font-bold text-primary">
-                {{ pageSize }}
-              </span>
-              <span class="text-base-content/55">entries</span>
-              <ChevronDown
-                class="h-3.5 w-3.5 text-base-content/45 transition-transform duration-200"
-                :class="showPageSizeMenu ? 'rotate-180 text-primary' : ''"
-              />
-            </button>
-
-            <UiFloatingPanel
-              :open="showPageSizeMenu"
-              :anchor="pageSizeRef"
-              :offset="6"
-              panel-role="menu"
-              aria-label="Baris per halaman"
-              panel-class="w-36 rounded-panel border border-base-300 bg-base-100 p-1.5 shadow-xl"
-              @close="showPageSizeMenu = false"
-            >
-                <div class="px-2.5 py-1 text-[10px] font-semibold text-base-content/45">
-                  Rows Per Page
-                </div>
-                <button
-                  v-for="size in pageSizeOptions"
-                  :key="size"
-                  type="button"
-                  class="flex w-full items-center justify-between rounded-btn px-2.5 py-1.5 text-xs font-medium transition-colors"
-                  :class="
-                    pageSize === size
-                      ? 'bg-primary/15 text-primary font-semibold'
-                      : 'text-base-content/80 hover:bg-base-200'
-                  "
-                  @click="selectPageSize(size)"
-                >
-                  <span>{{ size }} entries</span>
-                  <Check v-if="pageSize === size" class="h-3.5 w-3.5 text-primary" />
-                </button>
-            </UiFloatingPanel>
-          </div>
+          <select v-model.number="pageSize" aria-label="Baris per halaman" class="input input-sm w-auto">
+            <option v-for="size in pageSizeOptions" :key="size" :value="size">{{ size }} baris</option>
+          </select>
 
           <button
             v-if="selectedIds.length > 0"
@@ -405,18 +315,18 @@ function getInitials(name: string) {
             @click="deleteSelected"
           >
             <Trash2 class="h-3.5 w-3.5" />
-            Delete ({{ selectedIds.length }})
+            Hapus ({{ selectedIds.length }})
           </button>
         </div>
 
-        <!-- Right: Search Input + Export XLSX + Export PDF + Add New User -->
+        <!-- Right: Search Input + Export XLSX + Export PDF + Tambah pengguna -->
         <div class="flex flex-wrap items-center gap-2.5">
-          <div class="relative flex-1 sm:w-56 sm:flex-initial">
+          <div class="relative w-full sm:w-56">
             <Search class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-base-content/40" />
             <input
               v-model="searchQuery"
               type="text"
-              placeholder="Search User..."
+              aria-label="Cari pengguna" placeholder="Cari pengguna…"
               class="input input-sm pl-9"
               @input="currentPage = 1"
             />
@@ -424,41 +334,38 @@ function getInitials(name: string) {
 
           <button
             type="button"
-            class="btn btn-soft btn-success btn-sm gap-1.5"
+            class="btn btn-sm"
             title="Ekspor ke Excel (.xlsx)"
-            @click="handleExportUsersXLSX"
+            :disabled="!filteredUsers.length" @click="handleExportUsersXLSX"
           >
-            <FileSpreadsheet class="h-4 w-4" />
             <span>XLSX</span>
           </button>
 
           <button
             type="button"
-            class="btn btn-soft btn-error btn-sm gap-1.5"
+            class="btn btn-sm"
             title="Ekspor ke PDF (.pdf)"
-            @click="handleExportUsersPDF"
+            :disabled="!filteredUsers.length" @click="handleExportUsersPDF"
           >
-            <FileText class="h-4 w-4" />
             <span>PDF</span>
           </button>
 
-          <button class="btn btn-primary btn-sm gap-1.5" @click="showAddModal = true">
-            <UserPlus class="h-4 w-4" />
-            Add New User
+          <button class="btn btn-primary btn-sm gap-1.5" @click="openUser()">
+            Tambah pengguna
           </button>
         </div>
       </div>
 
       <!-- 3. Tinkit Users Table -->
       <div v-if="filteredUsers.length > 0" class="overflow-x-auto border-t border-base-300/80">
-        <table class="table">
+        <table class="table table-hover whitespace-nowrap">
           <thead>
             <tr>
               <th class="w-12">
                 <input
                   type="checkbox"
                   class="checkbox checkbox-sm"
-                  :checked="allVisibleSelected"
+                  aria-label="Pilih halaman ini" :checked="allVisibleSelected"
                   @change="toggleSelectAll"
                 />
               </th>
@@ -467,7 +374,7 @@ function getInitials(name: string) {
                   class="inline-flex items-center gap-1.5 hover:text-primary transition-colors uppercase"
                   @click="toggleSort('name')"
                 >
-                  User
+                  Pengguna
                   <ArrowUpDown class="h-3.5 w-3.5 opacity-50" />
                 </button>
               </th>
@@ -477,7 +384,7 @@ function getInitials(name: string) {
                   class="inline-flex items-center gap-1.5 hover:text-primary transition-colors uppercase"
                   @click="toggleSort('role')"
                 >
-                  Role
+                  Peran
                   <ArrowUpDown class="h-3.5 w-3.5 opacity-50" />
                 </button>
               </th>
@@ -486,12 +393,12 @@ function getInitials(name: string) {
                   class="inline-flex items-center gap-1.5 hover:text-primary transition-colors uppercase"
                   @click="toggleSort('department')"
                 >
-                  Plan / Dept
+                  Paket / Departemen
                   <ArrowUpDown class="h-3.5 w-3.5 opacity-50" />
                 </button>
               </th>
               <th>Status</th>
-              <th class="text-right">Action</th>
+              <th class="text-right">Aksi</th>
             </tr>
           </thead>
           <tbody>
@@ -505,33 +412,25 @@ function getInitials(name: string) {
                   type="checkbox"
                   class="checkbox checkbox-sm"
                   :checked="selectedIds.includes(user.id)"
-                  @change="toggleSelectUser(user.id)"
+                  :aria-label="'Pilih ' + user.name" @change="toggleSelectUser(user.id)"
                 />
               </td>
               <td>
                 <div class="flex items-center gap-3">
                   <div
-                    class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold"
-                    :class="user.avatarBg"
+                    class="avatar-soft-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold"
                   >
                     {{ getInitials(user.name) }}
                   </div>
                   <div>
-                    <p class="font-medium text-base-content leading-snug">{{ user.name }}</p>
+                    <button class="font-semibold hover:underline" @click="preview = user">{{ user.name }}</button>
                     <p class="text-xs text-base-content/50">{{ user.handle }}</p>
                   </div>
                 </div>
               </td>
               <td class="text-base-content/75">{{ user.email }}</td>
               <td>
-                <div class="flex items-center gap-2">
-                  <component
-                    :is="roleMeta[user.role].icon"
-                    class="h-4 w-4 shrink-0"
-                    :class="roleMeta[user.role].colorClass"
-                  />
-                  <span class="text-base-content/85">{{ user.role }}</span>
-                </div>
+                {{ user.role }}
               </td>
               <td>
                 <div>
@@ -546,27 +445,8 @@ function getInitials(name: string) {
               </td>
               <td class="text-right">
                 <div class="inline-flex items-center gap-1">
-                  <button
-                    class="btn btn-ghost btn-xs btn-square text-base-content/55 hover:text-error"
-                    title="Delete"
-                    @click="deleteSingleUser(user)"
-                  >
-                    <Trash2 class="h-4 w-4" />
-                  </button>
-                  <button
-                    class="btn btn-ghost btn-xs btn-square text-base-content/55 hover:text-primary"
-                    title="Preview"
-                    @click="toast.info('Detail Pengguna', `Menampilkan profil ${user.name}`)"
-                  >
-                    <Eye class="h-4 w-4" />
-                  </button>
-                  <button
-                    class="btn btn-ghost btn-xs btn-square text-base-content/55 hover:text-primary"
-                    title="Edit"
-                    @click="toast.info('Edit Pengguna', `Membuka form edit untuk ${user.name}`)"
-                  >
-                    <Edit3 class="h-4 w-4" />
-                  </button>
+                  <button class="btn btn-ghost btn-sm" @click="openUser(user)">Edit</button>
+                  <button class="btn btn-ghost btn-sm text-error" @click="deleteSingleUser(user)">Hapus</button>
                 </div>
               </td>
             </tr>
@@ -594,20 +474,20 @@ function getInitials(name: string) {
         class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between px-5 py-4 border-t border-base-300/80 text-xs text-base-content/60"
       >
         <div>
-          Showing
+          Menampilkan
           <span class="font-semibold text-base-content">{{ (currentPage - 1) * pageSize + 1 }}</span>
-          to
+          –
           <span class="font-semibold text-base-content">{{ Math.min(currentPage * pageSize, filteredUsers.length) }}</span>
-          of
+          dari
           <span class="font-semibold text-base-content">{{ filteredUsers.length }}</span>
-          entries
+          pengguna
         </div>
 
         <div class="flex items-center gap-1">
           <button
             class="btn btn-xs btn-square bg-base-200/70 border-transparent text-base-content/70 hover:bg-primary/15 hover:text-primary shadow-none"
             :disabled="currentPage <= 1"
-            @click="currentPage--"
+            aria-label="Halaman sebelumnya" @click="currentPage--"
           >
             <ChevronLeft class="h-3.5 w-3.5" />
           </button>
@@ -620,14 +500,14 @@ function getInitials(name: string) {
                 ? 'btn-primary'
                 : 'bg-base-200/70 border-transparent text-base-content/70 hover:bg-primary/15 hover:text-primary shadow-none'
             "
-            @click="currentPage = p"
+            :aria-current="currentPage === p ? 'page' : undefined" @click="currentPage = p"
           >
             {{ p }}
           </button>
           <button
             class="btn btn-xs btn-square bg-base-200/70 border-transparent text-base-content/70 hover:bg-primary/15 hover:text-primary shadow-none"
             :disabled="currentPage >= totalPages"
-            @click="currentPage++"
+            aria-label="Halaman berikutnya" @click="currentPage++"
           >
             <ChevronRight class="h-3.5 w-3.5" />
           </button>
@@ -635,25 +515,31 @@ function getInitials(name: string) {
       </div>
     </div>
 
-    <!-- Modal Add User -->
+    <UiModal :model-value="!!preview" :title="preview?.name" @update:model-value="preview = null">
+      <dl v-if="preview" class="grid grid-cols-[auto_1fr] gap-3 text-sm">
+        <dt>Email</dt><dd class="break-all">{{ preview.email }}</dd>
+        <dt>Departemen</dt><dd>{{ preview.department }}</dd>
+        <dt>Peran</dt><dd>{{ preview.role }}</dd>
+        <dt>Bergabung</dt><dd>{{ preview.joinedAt }}</dd>
+      </dl>
+    </UiModal>
     <UiModal
       v-model="showAddModal"
-      title="Add New User"
-      subtitle="Daftarkan anggota tim baru beserta peran dan departemennya."
+      :title="editing ? 'Edit pengguna' : 'Tambah pengguna'"
     >
-      <form class="space-y-4" @submit.prevent="handleAddUser">
+      <form id="user-form" class="space-y-4" @submit.prevent="handleAddUser">
         <div class="form-control">
-          <label class="label"><span class="label-text">Full Name</span></label>
-          <input v-model="newUser.name" type="text" class="input" placeholder="e.g. Jordan Stevenson" required />
+          <label class="label-text" for="user-name">Nama lengkap</label>
+          <input id="user-name" v-model="newUser.name" type="text" class="input" placeholder="Nama lengkap" required />
         </div>
         <div class="form-control">
-          <label class="label"><span class="label-text">Email</span></label>
-          <input v-model="newUser.email" type="email" class="input" placeholder="jordan@tinkit.example" required />
+          <label class="label-text" for="user-email">Email</label>
+          <input id="user-email" v-model="newUser.email" type="email" class="input" placeholder="nama@contoh.id" required />
         </div>
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div class="form-control">
-            <label class="label"><span class="label-text">Select Role</span></label>
-            <select v-model="newUser.role" class="select">
+            <label class="label-text" for="user-role">Peran</label>
+            <select id="user-role" v-model="newUser.role" class="select">
               <option value="Admin">Admin</option>
               <option value="Maintainer">Maintainer</option>
               <option value="Editor">Editor</option>
@@ -662,14 +548,14 @@ function getInitials(name: string) {
             </select>
           </div>
           <div class="form-control">
-            <label class="label"><span class="label-text">Department</span></label>
-            <input v-model="newUser.department" type="text" class="input" placeholder="Engineering" />
+            <label class="label-text" for="user-department">Departemen</label>
+            <input id="user-department" v-model="newUser.department" type="text" class="input" placeholder="Engineering" />
           </div>
         </div>
       </form>
       <template #footer>
-        <button class="btn btn-ghost btn-sm" @click="showAddModal = false">Cancel</button>
-        <button class="btn btn-primary btn-sm" @click="handleAddUser">Submit</button>
+        <button class="btn btn-ghost btn-sm" @click="showAddModal = false">Batal</button>
+        <button class="btn btn-primary btn-sm" type="submit" form="user-form">Simpan</button>
       </template>
     </UiModal>
   </div>

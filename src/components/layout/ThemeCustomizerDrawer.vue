@@ -2,16 +2,19 @@
 import { computed, ref } from 'vue'
 import {
   X,
-  Palette,
   RotateCcw,
   Copy,
   Check,
-  Sparkles,
 } from 'lucide-vue-next'
 import { useThemeStore } from '@/stores/theme'
 import type { ContentWidth, FontFamilyId, RadiusScale } from '@/types/theme'
 
+import { useDialog } from '@/utils/useDialog'
+
 const themeStore = useThemeStore()
+const drawer = ref<HTMLElement | null>(null)
+useDialog(() => themeStore.customizerOpen, drawer, () => { themeStore.customizerOpen = false })
+const copyFailed = ref(false)
 const copied = ref(false)
 
 const radiusKeys: RadiusScale[] = ['none', 'sm', 'md', 'lg', 'full']
@@ -27,6 +30,7 @@ const contentWidthLabel = computed(
 )
 
 async function copyCssConfig() {
+  copyFailed.value = false
   try {
     await navigator.clipboard.writeText(themeStore.exportThemeCSS())
     copied.value = true
@@ -34,11 +38,8 @@ async function copyCssConfig() {
       copied.value = false
     }, 2000)
   } catch {
-    // Fallback if clipboard blocked
-    copied.value = true
-    setTimeout(() => {
-      copied.value = false
-    }, 2000)
+    copied.value = false
+    copyFailed.value = true
   }
 }
 </script>
@@ -68,26 +69,23 @@ async function copyCssConfig() {
       leave-from-class="translate-x-0"
       leave-to-class="translate-x-full"
     >
-      <aside
+      <aside ref="drawer" role="dialog" aria-label="Theme Studio" tabindex="-1" aria-modal="true"
         v-if="themeStore.customizerOpen"
         class="fixed inset-y-0 right-0 z-50 flex w-full max-w-sm flex-col border-l border-[var(--border)] bg-[var(--surface-1)] text-[var(--text)] shadow-2xl"
       >
         <!-- Header -->
         <div class="flex items-center justify-between border-b border-[var(--border)] px-6 py-4">
           <div class="flex items-center gap-2.5">
-            <div class="flex h-9 w-9 items-center justify-center rounded-btn bg-[var(--accent-soft)] text-[var(--accent)]">
-              <Palette class="h-5 w-5" />
-            </div>
             <div>
               <h2 class="text-base font-extrabold text-[var(--text)]">Theme Studio</h2>
               <p class="text-xs text-[var(--text-muted)]">
-                Adjustable Clean & Colorful Engine
+                Atur tampilan ruang kerja
               </p>
             </div>
           </div>
           <button
             type="button"
-            class="btn btn-ghost btn-sm btn-circle"
+            class="btn btn-ghost btn-sm btn-circle" aria-label="Tutup Theme Studio"
             @click="themeStore.customizerOpen = false"
           >
             <X class="h-4 w-4" />
@@ -337,6 +335,7 @@ async function copyCssConfig() {
             <span class="text-sm font-semibold text-[var(--text-muted)] block">
               Export CSS Variables
             </span>
+            <p v-if="copyFailed" role="alert" class="text-sm text-error">Salin otomatis gagal. Pilih dan salin teks CSS di bawah.</p>
             <pre
               class="rounded-box bg-[var(--surface-input)] border border-[var(--border)] p-3 font-mono text-[11px] text-[var(--text)] overflow-x-auto leading-relaxed"
             >{{ themeStore.exportThemeCSS() }}</pre>
@@ -368,7 +367,6 @@ async function copyCssConfig() {
             class="btn btn-primary btn-sm flex-1"
             @click="themeStore.customizerOpen = false"
           >
-            <Sparkles class="h-3.5 w-3.5" />
             Selesai
           </button>
         </div>

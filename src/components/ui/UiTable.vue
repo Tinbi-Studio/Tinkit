@@ -41,8 +41,7 @@ withDefaults(defineProps<UiTableProps<T>>(), {
                 :key="col.key"
                 :style="{ width: col.width }"
                 :class="[
-                  col.align === 'center' ? 'text-center' : '',
-                  col.align === 'right' ? 'text-right' : 'text-left',
+                  col.align === 'center' ? 'text-center' : col.align === 'right' ? 'text-right' : 'text-left',
                   compact ? 'py-2 px-3' : 'py-3.5 px-4',
                 ]"
               >
@@ -61,8 +60,7 @@ withDefaults(defineProps<UiTableProps<T>>(), {
                 v-for="col in columns"
                 :key="col.key"
                 :class="[
-                  col.align === 'center' ? 'text-center' : '',
-                  col.align === 'right' ? 'text-right' : 'text-left',
+                  col.align === 'center' ? 'text-center' : col.align === 'right' ? 'text-right' : 'text-left',
                   compact ? 'py-2 px-3' : 'py-3.5 px-4',
                 ]"
               >

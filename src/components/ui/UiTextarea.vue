@@ -1,8 +1,14 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 
+import { useField } from '@/utils/useField'
+
+defineOptions({ inheritAttrs: false })
+const { fieldId, messageId, controlAttrs } = useField()
+
 export interface UiTextareaProps {
   modelValue?: string
+  id?: string
   label?: string
   placeholder?: string
   hint?: string
@@ -79,19 +85,20 @@ onMounted(() => nextTick(resize))
 </script>
 
 <template>
-  <label class="flex w-full flex-col gap-1.5">
-    <span v-if="label" class="label-text">
+  <div class="flex w-full flex-col gap-1.5" :class="$attrs.class" :style="$attrs.style as string">
+    <label v-if="label" :for="id ?? fieldId" class="label-text">
       {{ label }}
-    </span>
+    </label>
     <div class="relative w-full">
       <textarea
         ref="textareaRef"
+        v-bind="controlAttrs(error, hint)"
+        :id="id ?? fieldId"
         :value="modelValue"
         :rows="rows"
         :placeholder="placeholder"
         :disabled="disabled"
         :maxlength="maxlength"
-        :aria-invalid="error ? 'true' : undefined"
         class="textarea"
         :class="[
           size === 'sm' ? 'textarea-sm' : size === 'lg' ? 'textarea-lg' : '',
@@ -110,11 +117,11 @@ onMounted(() => nextTick(resize))
         {{ maxlength ? `${charCount} / ${maxlength}` : charCount }}
       </span>
     </div>
-    <span v-if="error" class="text-xs font-medium text-error">
+    <span v-if="error" :id="messageId" role="alert" class="text-xs font-medium text-error">
       {{ error }}
     </span>
-    <span v-else-if="hint" class="text-xs text-base-content/55">
+    <span v-else-if="hint" :id="messageId" class="text-xs text-base-content/55">
       {{ hint }}
     </span>
-  </label>
+  </div>
 </template>

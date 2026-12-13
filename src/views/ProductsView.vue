@@ -5,10 +5,7 @@ import { useToast } from '@/stores/toast'
 import { useProductStore } from '@/stores/products'
 import {
   Star,
-  Boxes,
-  Wallet,
   TriangleAlert,
-  PackageCheck,
   Plus,
   Pencil,
   Copy,
@@ -105,7 +102,7 @@ function resetFilters() {
 }
 
 const columns: TableColumn<Product>[] = [
-  { key: 'product', label: 'Produk', sortable: false, width: '300px' },
+  { key: 'name', label: 'Produk', sortable: true, width: '300px' },
   { key: 'category', label: 'Kategori', sortable: true },
   { key: 'price', label: 'Harga', sortable: true, align: 'right' },
   { key: 'stock', label: 'Stok', sortable: true, width: '170px' },
@@ -125,6 +122,7 @@ function statusBadge(status: string): 'success' | 'warning' | 'neutral' {
 }
 
 function handleBulkDelete(rows: Product[]) {
+  if (!window.confirm('Hapus ' + rows.length + ' produk terpilih?')) return
   store.removeProducts(rows.map((row) => row.id))
   toast.error('Produk Dihapus', `${rows.length} produk dihapus dari katalog.`)
 }
@@ -211,46 +209,34 @@ function goToCreate() {
     </div>
 
     <!-- KPI Cards -->
-    <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
       <UiStatCard
-        layout="vertical"
+        layout="horizontal"
         title="Total SKU"
         :value="String(products.length)"
-        change="+3"
-        trend="up"
         description="Katalog aktif & draft"
         variant="primary"
-        :icon="Boxes"
       />
       <UiStatCard
-        layout="vertical"
+        layout="horizontal"
         title="Nilai Inventori"
         :value="formatIDR(totalInventoryValue)"
-        change="+8.4%"
-        trend="up"
         description="Harga jual x stok tersedia"
         variant="success"
-        :icon="Wallet"
       />
       <UiStatCard
-        layout="vertical"
+        layout="horizontal"
         title="Stok Menipis"
         :value="String(lowStockCount)"
-        change="-2"
-        trend="down"
         description="SKU di bawah 20 unit"
         variant="warning"
-        :icon="TriangleAlert"
       />
       <UiStatCard
-        layout="vertical"
+        layout="horizontal"
         title="Produk Aktif"
         :value="String(activeCount)"
-        change="+2"
-        trend="up"
         description="Tampil di storefront"
         variant="info"
-        :icon="PackageCheck"
       />
     </div>
 
@@ -325,7 +311,7 @@ function goToCreate() {
         </UiButton>
       </template>
 
-      <template #cell-product="{ item }">
+      <template #cell-name="{ item }">
         <div class="flex items-center gap-3">
           <div class="h-11 w-11 shrink-0 overflow-hidden rounded-btn border border-base-300 bg-base-200">
             <img :src="item.image" :alt="item.name" class="h-full w-full object-cover" loading="lazy" />

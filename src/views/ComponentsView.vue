@@ -1,11 +1,9 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, onMounted, defineAsyncComponent } from 'vue'
 import {
-  Sparkles,
   Search,
   Mail,
   Bell,
-  Code2,
   Check,
   Palette,
   CheckCircle2,
@@ -17,7 +15,6 @@ import {
   Share2,
   Trash2,
   Settings,
-  Rocket,
   FileText,
   HelpCircle,
   Plus,
@@ -26,10 +23,7 @@ import {
   Copy,
   Heart,
   Bookmark,
-  Bot,
-  Brain,
   Cpu,
-  Zap,
 } from 'lucide-vue-next'
 import { useThemeStore } from '@/stores/theme'
 import { useToast } from '@/stores/toast'
@@ -63,12 +57,12 @@ import UiAccordion, { type AccordionItem } from '@/components/ui/UiAccordion.vue
 import UiCarousel, { type CarouselSlide } from '@/components/ui/UiCarousel.vue'
 import UiVideoPlayer from '@/components/ui/UiVideoPlayer.vue'
 import UiTabs, { type TabItem } from '@/components/ui/UiTabs.vue'
-import UiCodeBlock from '@/components/ui/UiCodeBlock.vue'
+const UiCodeBlock = defineAsyncComponent(() => import('@/components/ui/UiCodeBlock.vue'))
 import UiAvatar from '@/components/ui/UiAvatar.vue'
 import UiChatMessage, { type MessageRole, type MessageStatus, type MessageAuthor } from '@/components/ui/UiChatMessage.vue'
 import UiMessageScroll from '@/components/ui/UiMessageScroll.vue'
 import UiJsonViewer from '@/components/ui/UiJsonViewer.vue'
-import UiJsonEditor from '@/components/ui/UiJsonEditor.vue'
+const UiJsonEditor = defineAsyncComponent(() => import('@/components/ui/UiJsonEditor.vue'))
 import UiFileTree, { type FileTreeItem } from '@/components/ui/UiFileTree.vue'
 import {
   HelpCircle as HelpIcon,
@@ -103,7 +97,7 @@ const demoModalOpen = ref(false)
 const loadingDemo = ref(false)
 const sampleName = ref('Tinkit Open Source')
 const sampleEmail = ref('hello@tinkit.example')
-const sampleNotes = ref('Rilis v0.3 menambahkan DataTable generik, Textarea auto-grow, dan perbaikan kontras dark mode.')
+const sampleNotes = ref('Periksa data dan lengkapi catatan sebelum menyimpan.')
 const sampleAutoGrow = ref('')
 const togglePrimary = ref(true)
 const toggleSecondary = ref(true)
@@ -113,7 +107,21 @@ const checkSecondary = ref(true)
 const checkSuccess = ref(true)
 const checkWarning = ref(false)
 const checkError = ref(false)
-const showCode = ref(false)
+const sections = ref<string[]>([])
+const catalog = ref<HTMLElement>()
+onMounted(() => {
+  const titles = catalog.value?.querySelectorAll<HTMLElement>('[data-example] .card-title')
+  sections.value = Array.from(titles ?? [], title => title.innerText)
+})
+function jumpToSection(event: Event) {
+  const select = event.target as HTMLSelectElement
+  const title = catalog.value?.querySelectorAll<HTMLElement>('[data-example] .card-title')[select.selectedIndex - 1]
+  if (!title) return
+  title.tabIndex = -1
+  title.focus({ preventScroll: true })
+  title.scrollIntoView({ block: 'start' })
+  select.selectedIndex = 0
+}
 
 // Tag Select Demo State
 const selectedTags = ref<string[]>(['vue', 'typescript', 'tailwind'])
@@ -187,7 +195,7 @@ function triggerToast(type: 'success' | 'error' | 'warning' | 'info' | 'primary'
     case 'info':
       toast.info(
         'Pembaruan Sistem Tersedia',
-        'Versi Tinkit v0.2 siap diunduh dengan fitur form wizard baru.'
+        'Perubahan tampilan sudah disimpan.'
       )
       break
     case 'primary':
@@ -214,7 +222,7 @@ const simpleItems: Array<{
   version: string
   variant: ColorVariant
 }> = [
-  { name: 'UiTextarea', category: 'Form Controls', status: 'Baru Dirilis', version: 'v0.3.0', variant: 'primary' },
+  { name: 'UiTextarea', category: 'Form Controls', status: 'Baru Dirilis', version: 'v0.2.0', variant: 'primary' },
   { name: 'UiSelectTag', category: 'Form Controls', status: 'Baru Dirilis', version: 'v0.2.0', variant: 'primary' },
   { name: 'UiDataTable', category: 'Data Display', status: 'Stabil', version: 'v0.2.0', variant: 'success' },
   { name: 'UiToastContainer', category: 'Feedback & Toast', status: 'Baru Dirilis', version: 'v0.2.0', variant: 'accent' },
@@ -265,7 +273,7 @@ const demoPercentValue = ref<number | null>(18.5)
 // Phase 3 New Components Demo State
 const demoDate = ref('2026-10-18')
 const demoRichText = ref(
-  '<h3>Catatan Rilis Tinkit v0.3</h3><p>Editor ini mendukung format <strong>tebal</strong>, <em>miring</em>, <u>garis bawah</u>, daftar poin, dan tampilan kode HTML langsung.</p><ul><li>Komponen Date Picker interaktif</li><li>Upload File Drag & Drop serta Galeri Multi-Foto</li><li>Wizard Stepper & Timeline</li></ul>'
+  '<h3>Catatan editor</h3><p>Editor ini mendukung format <strong>tebal</strong>, <em>miring</em>, <u>garis bawah</u>, daftar poin, dan tampilan kode HTML langsung.</p><ul><li>Komponen Date Picker interaktif</li><li>Upload File Drag & Drop serta Galeri Multi-Foto</li><li>Wizard Stepper & Timeline</li></ul>'
 )
 
 const singleUploadFiles = ref<UploadedFileItem[]>([
@@ -345,54 +353,11 @@ const demoSteps: StepItem[] = [
   { id: 3, title: 'Verifikasi & Deploy', subtitle: 'Siap diluncurkan' },
 ]
 
-// AI Model Selection / Radio Cards Demo State
-const selectedAiModel = ref('claude-3-7')
-const aiModelOptions: RadioCardOption[] = [
-  {
-    value: 'gpt-4o',
-    title: 'GPT-4o Omnimodal',
-    subtitle: 'High-speed reasoning & multimodal analysis',
-    description: 'Model multimodal flagship dari OpenAI dengan throughput tinggi untuk pemrosesan teks, audio, dan gambar secara instan.',
-    icon: Bot,
-    badge: 'Multi-Modal',
-    badgeVariant: 'success',
-    tags: ['128k Tokens', 'Vision', 'Realtime Audio'],
-    meta: '92 tps • $5/M',
-  },
-  {
-    value: 'claude-3-7',
-    title: 'Claude 3.7 Sonnet',
-    subtitle: 'Hybrid thought & deep coding intelligence',
-    description: 'Standar terdepan untuk penalaran kode kompleks, arsitektur sistem, dan evaluasi berbasis rantai pemikiran (hybrid thinking).',
-    icon: Brain,
-    badge: 'State of the Art',
-    badgeVariant: 'primary',
-    tags: ['200k Window', 'Deep Thinking', 'Coding SOTA'],
-    meta: '75 tps • $3/M',
-    recommended: true,
-  },
-  {
-    value: 'deepseek-r1',
-    title: 'DeepSeek R1 Distill',
-    subtitle: 'Open weight mathematical & algorithmic reasoning',
-    description: 'Arsitektur Mixture-of-Experts open weights dengan efisiensi komputasi tinggi untuk kalkulasi saintifik dan inferensi lokal.',
-    icon: Cpu,
-    badge: 'Cost Efficient',
-    badgeVariant: 'info',
-    tags: ['MoE 671B', 'Open Weights', 'Self-Hosted'],
-    meta: '110 tps • $0.55/M',
-  },
-  {
-    value: 'gemini-2-flash',
-    title: 'Gemini 2.0 Flash',
-    subtitle: 'Ultra-low latency sub-second responses',
-    description: 'Dioptimalkan untuk respon secepat kilat pada task agen otonom, streaming interaktif, dan context caching masif.',
-    icon: Zap,
-    badge: 'Sub-second',
-    badgeVariant: 'warning',
-    tags: ['1M Context', 'Search Grounding', 'Fast Stream'],
-    meta: '160 tps • $0.10/M',
-  },
+const delivery = ref('Reguler')
+const deliveryOptions: RadioCardOption[] = [
+  { value: 'Reguler', title: 'Reguler', description: 'Estimasi 2–4 hari kerja.', meta: 'Rp15.000' },
+  { value: 'Ekspres', title: 'Ekspres', description: 'Tiba pada hari kerja berikutnya.', meta: 'Rp32.000' },
+  { value: 'Ambil', title: 'Ambil di toko', description: 'Bawa nomor pesanan saat pengambilan.', meta: 'Gratis' },
 ]
 
 const demoProgressValue = ref(72)
@@ -405,7 +370,7 @@ const demoListItems: ListItem[] = [
     badge: 'Healthy',
     badgeVariant: 'success',
     meta: '14ms',
-    icon: Rocket,
+    icon: Cpu,
     variant: 'primary',
   },
   {
@@ -437,7 +402,7 @@ const demoTimelineItems: TimelineItem[] = [
     description: 'Menambahkan DatePicker, FileUpload (3 mode), RichEditor, Stepper, Progress, List, Timeline, Spinner, EmptyState, Dropdown, Tooltip, dan Popover.',
     time: 'Baru saja',
     variant: 'primary',
-    badge: 'v0.3.0',
+    badge: 'v0.2.0',
     author: 'Arif Pratama',
   },
   {
@@ -898,47 +863,25 @@ function handleTreeSelect(item: FileTreeItem, path: string) {
 </script>
 
 <template>
-  <div class="space-y-6">
-    <!-- Top Header Banner -->
-    <div class="card flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5">
+  <div ref="catalog" class="space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <div class="flex items-center gap-2 mb-1.5">
-          <UiBadge variant="primary" soft>Dual-API System</UiBadge>
-          <UiBadge variant="secondary" soft>Enterprise UI</UiBadge>
-        </div>
-        <h1 class="text-xl font-bold text-base-content">
-          Katalog Komponen Semantik UI
-        </h1>
-        <p class="text-[0.8125rem] text-base-content/60 mt-0.5">
+        <h1 class="text-2xl font-semibold tracking-tight">Katalog komponen</h1>
+        <p class="mt-1 text-sm text-[var(--text-muted)]">
           Gunakan class CSS semantik seperti <code class="font-mono text-primary">.btn .btn-primary</code>
           atau komponen Vue bertipe <code class="font-mono text-secondary">&lt;UiButton variant="primary"&gt;</code>.
         </p>
       </div>
-      <div class="flex items-center gap-2">
-        <button
-          type="button"
-          class="btn btn-soft btn-primary btn-sm"
-          @click="showCode = !showCode"
-        >
-          <Code2 class="h-4 w-4" />
-          {{ showCode ? 'Sembunyikan Snippet' : 'Tampilkan Snippet Kode' }}
-        </button>
-        <button
-          type="button"
-          class="btn btn-primary btn-sm"
-          @click="themeStore.customizerOpen = true"
-        >
-          <Palette class="h-4 w-4" />
-          Ganti Tema
-        </button>
-      </div>
+      <select class="select w-full sm:max-w-xs" aria-label="Lompat ke komponen" @change="jumpToSection">
+        <option value="">Lompat ke komponen…</option>
+        <option v-for="section in sections" :key="section">{{ section }}</option>
+      </select>
     </div>
 
     <!-- 1. Searchable Tag Select (Baru!) -->
-    <UiCard
-      title="1. Searchable Tag Select (<UiSelectTag>)"
+    <UiCard data-example
+      title="Searchable Tag Select (<UiSelectTag>)"
       subtitle="Input multi-pilih dengan live search, chip badge yang bisa dihapus, keyboard navigation, dan opsi buat tag baru"
-      accent-top="primary"
     >
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div class="space-y-4">
@@ -966,10 +909,9 @@ function handleTreeSelect(item: FileTreeItem, path: string) {
     </UiCard>
 
     <!-- 2. Searchable & Paginated Select Option (Baru! ala vueform/multiselect) -->
-    <UiCard
-      title="2. Searchable & Paginated Select (<UiSelect>)"
+    <UiCard data-example
+      title="Searchable & Paginated Select (<UiSelect>)"
       subtitle="Pengganti default select option dengan gaya ala vueform/multiselect: live search, pagination built-in, deskripsi item, single & multi select"
-      accent-top="secondary"
     >
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <!-- Single Select with Pagination & Search -->
@@ -980,7 +922,7 @@ function handleTreeSelect(item: FileTreeItem, path: string) {
             label="Pilih Framework (Single Select + Live Search + Paginasi 5/Hal)"
             placeholder="Ketik untuk mencari framework..."
             :page-size="5"
-            hint="Navigasi paginasi di bawah dropdown atau gunakan tombol panah kiri/kanan keyboard"
+            hint="Gunakan panah atas dan bawah untuk memilih, lalu tekan Enter."
           />
 
           <div class="rounded-box border border-base-300 bg-base-200/50 p-3.5 flex items-center justify-between text-xs">
@@ -1014,10 +956,9 @@ function handleTreeSelect(item: FileTreeItem, path: string) {
     </UiCard>
 
     <!-- 3. Floating Toast System (Baru!) -->
-    <UiCard
-      title="3. Floating Toast Notifications (useToast)"
+    <UiCard data-example
+      title="Floating Toast Notifications (useToast)"
       subtitle="Sistem notifikasi mengambang dengan timer auto-dismiss, animasi halus, dan varian semantik"
-      accent-top="secondary"
     >
       <div class="space-y-3">
         <span class="text-xs font-bold text-base-content/50 block">
@@ -1049,25 +990,21 @@ function handleTreeSelect(item: FileTreeItem, path: string) {
             Toast Info
           </UiButton>
           <UiButton variant="primary" size="sm" @click="triggerToast('primary')">
-            <template #icon-left>
-              <Sparkles class="h-4 w-4" />
-            </template>
             Toast Primary
           </UiButton>
         </div>
       </div>
     </UiCard>
 
-    <!-- 3. Redesigned Alerts (<UiAlert>) -->
-    <UiCard
-      title="3. Redesigned Alerts (<UiAlert>)"
-      subtitle="Pesan umpan balik dengan gaya estetika yang lebih selaras dengan konsep Clean & Colorful"
-      accent-top="accent"
+    <!-- 3. Alerts (<UiAlert>) -->
+    <UiCard data-example
+      title="Alerts (<UiAlert>)"
+      subtitle="Pesan informasi tampil tanpa ikon. Gunakan show-icon untuk menambahkan ikon status."
     >
       <div class="space-y-4">
         <div>
           <span class="text-xs font-bold text-base-content/50 block mb-2">
-            Varian Accent-Left (Garis Indikator Sisi Kiri - Elegan & Bersih)
+            Indikator di sisi kiri
           </span>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
             <UiAlert
@@ -1107,7 +1044,7 @@ function handleTreeSelect(item: FileTreeItem, path: string) {
 
         <div class="pt-2 border-t border-base-300/70">
           <span class="text-xs font-bold text-base-content/50 block mb-2">
-            Varian Glass & Soft Pastel (Tanpa Solid Background)
+            Latar transparan dan lembut
           </span>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
             <UiAlert
@@ -1174,10 +1111,9 @@ function handleTreeSelect(item: FileTreeItem, path: string) {
     <!-- 4. Tables: Simple Table vs Complex DataTable (Baru!) -->
     <div class="space-y-6">
       <!-- Simple Table -->
-      <UiCard
-        title="4. Simple Table Component (<UiTable>)"
+      <UiCard data-example
+        title="Table (<UiTable>)"
         subtitle="Tabel sederhana yang bersih dengan zebra stripe dan hoverable rows"
-        accent-top="info"
       >
         <UiTable :columns="simpleColumns" :items="simpleItems">
           <template #cell-status="{ item }">
@@ -1192,10 +1128,9 @@ function handleTreeSelect(item: FileTreeItem, path: string) {
       </UiCard>
 
       <!-- Complex DataTable -->
-      <UiCard
-        title="5. Complex DataTable Component (<UiDataTable>)"
+      <UiCard data-example
+        title="DataTable (<UiDataTable>)"
         subtitle="DataTable lengkap tanpa dependensi eksternal: Global Search, Column Sorting, Multi-select Checkbox, Pagination, dan Ekspor CSV"
-        accent-top="primary"
       >
         <UiDataTable
           :columns="dataTableColumns"
@@ -1228,10 +1163,9 @@ function handleTreeSelect(item: FileTreeItem, path: string) {
     </div>
 
     <!-- 5. Buttons Showcase -->
-    <UiCard
-      title="6. Buttons (.btn & <UiButton>)"
+    <UiCard data-example
+      title="Buttons (.btn & <UiButton>)"
       subtitle="Mendukung varian Solid, Soft Pastel (Clean & Colorful), Outline, Ghost, Ukuran, dan Loading state"
-      accent-top="secondary"
     >
       <div class="space-y-5">
         <!-- Solid Buttons -->
@@ -1288,9 +1222,6 @@ function handleTreeSelect(item: FileTreeItem, path: string) {
               Klik untuk Uji Loading
             </UiButton>
             <UiButton variant="primary" @click="demoModalOpen = true">
-              <template #icon-left>
-                <Sparkles class="h-4 w-4" />
-              </template>
               Buka Modal Dialog
             </UiButton>
           </div>
@@ -1357,7 +1288,7 @@ function handleTreeSelect(item: FileTreeItem, path: string) {
                 <UiButton circle variant="primary" soft size="sm" :icon="Bookmark" title="Soft Primary" />
                 <UiButton circle variant="error" soft size="sm" :icon="Trash2" title="Soft Error" />
                 <UiButton circle outline size="sm" :icon="Share2" title="Outline Surface" />
-                <UiButton circle variant="accent" size="sm" :icon="Sparkles" title="Solid Accent" />
+                <UiButton circle variant="accent" size="sm" :icon="Plus" title="Tambah" />
               </div>
             </div>
 
@@ -1404,10 +1335,9 @@ function handleTreeSelect(item: FileTreeItem, path: string) {
     <!-- 6. Form Controls & Badges Grid -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
       <!-- Form Controls -->
-      <UiCard
-        title="7. Standard Form Inputs & Toggles"
+      <UiCard data-example
+        title="Standard Form Inputs & Toggles"
         subtitle="Kontrol form bersih yang otomatis mengikuti radius dan warna tema"
-        accent-top="accent"
       >
         <div class="space-y-4">
           <UiInput
@@ -1416,9 +1346,6 @@ function handleTreeSelect(item: FileTreeItem, path: string) {
             placeholder="Masukkan nama proyek..."
             hint="Menggunakan komponen <UiInput> dengan two-way binding v-model"
           >
-            <template #icon-left>
-              <Sparkles class="h-4 w-4" />
-            </template>
           </UiInput>
 
           <UiInput
@@ -1606,10 +1533,9 @@ function handleTreeSelect(item: FileTreeItem, path: string) {
       </UiCard>
 
       <!-- Badges -->
-      <UiCard
-        title="8. Badges (.badge & <UiBadge>)"
+      <UiCard data-example
+        title="Badges (.badge & <UiBadge>)"
         subtitle="Indikator status ringkas dengan opsi solid, soft pastel, outline, dan dot"
-        accent-top="info"
       >
         <div class="space-y-4">
           <div class="flex flex-wrap items-center gap-2.5">
@@ -1648,10 +1574,9 @@ function handleTreeSelect(item: FileTreeItem, path: string) {
 
     <!-- 9. Date Picker & Rich Text Editor (WYSIWYG) -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      <UiCard
-        title="9. Interactive Date Picker (<UiDatePicker>)"
+      <UiCard data-example
+        title="Interactive Date Picker (<UiDatePicker>)"
         subtitle="Kalender popup interaktif dengan navigasi bulan/tahun, tombol Hari Ini, dan format lokal"
-        accent-top="primary"
       >
         <div class="space-y-4">
           <UiDatePicker
@@ -1669,10 +1594,9 @@ function handleTreeSelect(item: FileTreeItem, path: string) {
       </UiCard>
 
       <div class="lg:col-span-2">
-        <UiCard
-          title="10. Rich Text Editor / WYSIWYG (<UiRichEditor>)"
+        <UiCard data-example
+          title="Rich Text Editor / WYSIWYG (<UiRichEditor>)"
           subtitle="Editor visual kaya fitur dengan toolbar pemformatan lengkap, penghitung kata, dan mode kode HTML"
-          accent-top="secondary"
         >
           <UiRichEditor
             v-model="demoRichText"
@@ -1684,10 +1608,9 @@ function handleTreeSelect(item: FileTreeItem, path: string) {
     </div>
 
     <!-- 11. File Upload Suite (3 Modes: File Preview, Drag & Drop, Multi-Photo Gallery) -->
-    <UiCard
-      title="11. File Upload Suite (<UiFileUpload> — 3 Mode Lengkap)"
+    <UiCard data-example
+      title="File Upload Suite (<UiFileUpload> — 3 Mode Lengkap)"
       subtitle="Mendukung upload dengan daftar preview terupload, Drag & Drop Zone, serta Multi-Photo Gallery dengan lightbox"
-      accent-top="accent"
     >
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <!-- Mode 1: Standard Button + Uploaded File Preview -->
@@ -1723,12 +1646,11 @@ function handleTreeSelect(item: FileTreeItem, path: string) {
       </div>
     </UiCard>
 
-    <!-- 12. Wizard / Stepper & AI Model Card Selection -->
+    <!-- 12. Wizard / Stepper & Radio Card Selection -->
     <div class="space-y-6">
-      <UiCard
-        title="12. Multi-Step Form Wizard (<UiStepper>)"
+      <UiCard data-example
+        title="Multi-Step Form Wizard (<UiStepper>)"
         subtitle="Navigasi tahapan proses berurutan dengan status selesai, langkah aktif, dan tombol kontrol terintegrasi"
-        accent-top="primary"
       >
         <UiStepper
           v-model="demoStepIndex"
@@ -1755,38 +1677,21 @@ function handleTreeSelect(item: FileTreeItem, path: string) {
       </UiCard>
 
       <!-- Interactive Radio Card / Model Selection Card -->
-      <UiCard
-        title="Interactive Radio Card Selector (<UiRadioCard>)"
-        subtitle="Pilihan kartu radio modern ala AI Model Selection dengan avatar icon, status check kustom, tag teknis, dan badge rekomendasi"
-        accent-top="accent"
+      <UiCard data-example
+        title="Metode pengiriman (&lt;UiRadioCard&gt;)"
+        subtitle="Pilih satu opsi untuk pesanan contoh."
       >
         <div class="space-y-4">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div>
-              <span class="text-xs font-semibold text-base-content/60">Pilih Mesin AI Utama</span>
-              <p class="text-xs text-base-content/50">Digunakan pada agent reasoning engine dan pipeline otomatisasi</p>
-            </div>
-            <div class="flex items-center gap-2">
-              <span class="text-xs text-base-content/60">Model aktif:</span>
-              <span class="badge badge-primary font-mono text-xs uppercase">{{ selectedAiModel }}</span>
-            </div>
-          </div>
-
-          <UiRadioCard
-            v-model="selectedAiModel"
-            :options="aiModelOptions"
-            :columns="4"
-          />
+          <UiRadioCard v-model="delivery" :options="deliveryOptions" :columns="3" />
         </div>
       </UiCard>
     </div>
 
     <!-- 13. Progress Bar & Spinners -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <UiCard
-        title="13. Progress Bars (<UiProgress>)"
+      <UiCard data-example
+        title="Progress Bars (<UiProgress>)"
         subtitle="Indikator progres dalam berbagai warna semantik, ukuran, serta animasi garis belang (striped)"
-        accent-top="success"
       >
         <div class="space-y-4">
           <UiProgress :value="demoProgressValue" variant="primary" label="Primary Animated Striped" show-value striped animated />
@@ -1806,10 +1711,9 @@ function handleTreeSelect(item: FileTreeItem, path: string) {
         </div>
       </UiCard>
 
-      <UiCard
-        title="14. Loading Spinners (<UiSpinner>)"
+      <UiCard data-example
+        title="Loading Spinners (<UiSpinner>)"
         subtitle="3 gaya animasi pemuatan (Ring, Bouncing Dots, Pulse Ripple) dengan ukuran xs hingga xl"
-        accent-top="info"
       >
         <div class="space-y-5">
           <div>
@@ -1843,10 +1747,9 @@ function handleTreeSelect(item: FileTreeItem, path: string) {
 
     <!-- 15. List & Timeline -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <UiCard
-        title="15. Structured List (<UiList>)"
+      <UiCard data-example
+        title="Structured List (<UiList>)"
         subtitle="Daftar item interaktif dengan ikon/avatar, subjudul, badge status, dan event klik"
-        accent-top="secondary"
       >
         <UiList
           :items="demoListItems"
@@ -1854,10 +1757,9 @@ function handleTreeSelect(item: FileTreeItem, path: string) {
         />
       </UiCard>
 
-      <UiCard
-        title="16. Activity Timeline (<UiTimeline>)"
+      <UiCard data-example
+        title="Activity Timeline (<UiTimeline>)"
         subtitle="Linimasa vertikal untuk menampilkan log aktivitas, riwayat rilis, dan tahapan peristiwa"
-        accent-top="primary"
       >
         <UiTimeline :items="demoTimelineItems" />
       </UiCard>
@@ -1865,10 +1767,9 @@ function handleTreeSelect(item: FileTreeItem, path: string) {
 
     <!-- 17. Dropdown, Tooltip, Popover & Empty State -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <UiCard
-        title="17. Dropdown, Tooltip & Popover"
+      <UiCard data-example
+        title="Dropdown, Tooltip & Popover"
         subtitle="Komponen floating overlay interaktif untuk menu aksi, petunjuk singkat, dan panel informasi"
-        accent-top="warning"
       >
         <div class="space-y-6">
           <!-- Dropdowns -->
@@ -1946,10 +1847,9 @@ function handleTreeSelect(item: FileTreeItem, path: string) {
         </div>
       </UiCard>
 
-      <UiCard
-        title="18. Empty State (<UiEmptyState>)"
+      <UiCard data-example
+        title="Empty State (<UiEmptyState>)"
         subtitle="Tampilan placeholder bersih ketika daftar data, hasil pencarian, atau folder masih kosong"
-        accent-top="error"
       >
         <UiEmptyState
           title="Belum Ada Dokumen Tersimpan"
@@ -1974,10 +1874,9 @@ function handleTreeSelect(item: FileTreeItem, path: string) {
       </UiCard>
 
       <!-- 19. Video Player Component -->
-      <UiCard
-        title="19. Video Player (<UiVideoPlayer>)"
+      <UiCard data-example
+        title="Video Player (<UiVideoPlayer>)"
         subtitle="Pemutar video kustom dengan kontrol scrubber, pengatur kecepatan putar (0.5x - 2x), volume, skip 10s, dan fullscreen"
-        accent-top="primary"
         class="lg:col-span-2"
       >
         <div class="max-w-3xl mx-auto space-y-3">
@@ -1994,10 +1893,9 @@ function handleTreeSelect(item: FileTreeItem, path: string) {
       </UiCard>
 
       <!-- 20. Accordion Component -->
-      <UiCard
-        title="20. Accordion (<UiAccordion>)"
+      <UiCard data-example
+        title="Accordion (<UiAccordion>)"
         subtitle="Komponen lipat konten dengan transisi CSS Grid, mode single/multiple expand, dan badge/icon"
-        accent-top="secondary"
       >
         <div class="space-y-4">
           <div class="text-xs font-semibold text-base-content/70">
@@ -2021,10 +1919,9 @@ function handleTreeSelect(item: FileTreeItem, path: string) {
       </UiCard>
 
       <!-- 21. Carousel Component -->
-      <UiCard
-        title="21. Carousel (<UiCarousel>)"
+      <UiCard data-example
+        title="Carousel (<UiCarousel>)"
         subtitle="Slider gambar/konten interaktif dengan tombol navigasi, indikator dot, swipe gesture mobile, dan thumbnails"
-        accent-top="accent"
       >
         <div class="space-y-4">
           <UiCarousel
@@ -2042,10 +1939,9 @@ function handleTreeSelect(item: FileTreeItem, path: string) {
       </UiCard>
 
       <!-- 22. Tabs Component (Attached variant & Pills) -->
-      <UiCard
-        title="22. Tabs with Attached Content (<UiTabs>)"
+      <UiCard data-example
+        title="Tabs with Attached Content (<UiTabs>)"
         subtitle="Pilihan tab yang menempel (attached) langsung dengan container kontennya, lengkap dengan varian underline & pills"
-        accent-top="primary"
         class="lg:col-span-2"
       >
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -2168,10 +2064,9 @@ VITE_AUTH_PROVIDER=oauth2</pre>
       </UiCard>
 
       <!-- 23. Syntax Highlighted Code Block Component -->
-      <UiCard
-        title="23. Code Block (<UiCodeBlock>)"
+      <UiCard data-example
+        title="Code Block (<UiCodeBlock>)"
         subtitle="Syntax highlighter modern berbasis Highlight.js yang mendukung berbagai bahasa pemrograman, query database SQL, dan Markdown"
-        accent-top="secondary"
         class="lg:col-span-2"
       >
         <div class="space-y-4">
@@ -2237,10 +2132,9 @@ VITE_AUTH_PROVIDER=oauth2</pre>
       </UiCard>
 
       <!-- 24. Avatar Component (<UiAvatar>) -->
-      <UiCard
-        title="24. Avatar System (<UiAvatar>)"
+      <UiCard data-example
+        title="Avatar System (<UiAvatar>)"
         subtitle="Avatar profil fleksibel dengan fallback inisial otomatis, ragam ukuran (xs s/d 2xl), bentuk, border ring, dan status dot online/busy/away/offline"
-        accent-top="primary"
       >
         <div class="space-y-6">
           <!-- Size Progression -->
@@ -2275,10 +2169,9 @@ VITE_AUTH_PROVIDER=oauth2</pre>
         </div>
       </UiCard>
 
-      <UiCard
-        title="25. Chat Message & Auto-Scrolling (<UiChatMessage> & <UiMessageScroll>)"
+      <UiCard data-example
+        title="Chat Message & Auto-Scrolling (<UiChatMessage> & <UiMessageScroll>)"
         subtitle="Sistem percakapan Chat dengan auto-scrolling ke bawah, floating scroll button jika scroll ke atas, status dibaca, dan avatar peer"
-        accent-top="secondary"
         class="lg:col-span-2"
       >
         <div class="max-w-2xl mx-auto rounded-box border border-[var(--border)] bg-base-100/70 overflow-hidden shadow-md flex flex-col h-[460px]">
@@ -2338,10 +2231,9 @@ VITE_AUTH_PROVIDER=oauth2</pre>
       </UiCard>
 
       <!-- 26. JSON Viewer Component (<UiJsonViewer>) -->
-      <UiCard
-        title="26. Interactive JSON Viewer (<UiJsonViewer>)"
+      <UiCard data-example
+        title="Interactive JSON Viewer (<UiJsonViewer>)"
         subtitle="Penampil struktur pohon JSON interaktif dengan pencarian key/value real-time, expand/collapse per node, salin path, dan mode Raw JSON"
-        accent-top="primary"
         class="lg:col-span-2"
       >
         <div class="space-y-4">
@@ -2397,10 +2289,9 @@ VITE_AUTH_PROVIDER=oauth2</pre>
       </UiCard>
 
       <!-- 27. File Tree Explorer Component (<UiFileTree>) -->
-      <UiCard
-        title="27. File Tree Explorer (<UiFileTree>)"
+      <UiCard data-example
+        title="File Tree Explorer (<UiFileTree>)"
         subtitle="Hierarki direktori & berkas dengan deteksi ikon ekstensi otomatis, pencarian filter folder, garis panduan indentasi, dan navigasi keyboard"
-        accent-top="accent"
         class="lg:col-span-2"
       >
         <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-5 items-start">
@@ -2467,10 +2358,9 @@ VITE_AUTH_PROVIDER=oauth2</pre>
       </UiCard>
 
       <!-- 28. JSON Editor Component (<UiJsonEditor>) -->
-      <UiCard
-        title="28. JSON Editor (<UiJsonEditor>)"
+      <UiCard data-example
+        title="JSON Editor (<UiJsonEditor>)"
         subtitle="Editor JSON dua mode (Tree Inspector & Code Editor) dengan validasi sintaks real-time, beautify/minify, pencarian, dan salin per node"
-        accent-top="secondary"
         class="lg:col-span-2"
       >
         <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-5 items-start">

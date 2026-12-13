@@ -7,7 +7,7 @@ import gsap from 'gsap'
 
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' &&
-  window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 /**
  * 1. Page / Route View Entrance
@@ -134,7 +134,7 @@ export function animateTap(el: Element | null) {
  * 5. Modal Dialog Entrance & Exit
  */
 export function animateModalIn(el: Element | null, onComplete?: () => void) {
-  if (!el) {
+  if (!el || prefersReducedMotion()) {
     onComplete?.()
     return
   }
@@ -155,7 +155,7 @@ export function animateModalIn(el: Element | null, onComplete?: () => void) {
 }
 
 export function animateModalOut(el: Element | null, onComplete?: () => void) {
-  if (!el) {
+  if (!el || prefersReducedMotion()) {
     onComplete?.()
     return
   }
@@ -174,7 +174,7 @@ export function animateModalOut(el: Element | null, onComplete?: () => void) {
  * 6. Floating Popover / Dropdown / DatePicker Entrance & Exit
  */
 export function animateDropdownIn(el: Element | null, onComplete?: () => void) {
-  if (!el) {
+  if (!el || prefersReducedMotion()) {
     onComplete?.()
     return
   }
@@ -195,7 +195,7 @@ export function animateDropdownIn(el: Element | null, onComplete?: () => void) {
 }
 
 export function animateDropdownOut(el: Element | null, onComplete?: () => void) {
-  if (!el) {
+  if (!el || prefersReducedMotion()) {
     onComplete?.()
     return
   }

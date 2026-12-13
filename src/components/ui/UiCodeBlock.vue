@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import hljs from 'highlight.js'
+import hljs from 'highlight.js/lib/common'
 import {
   Check,
   Copy,

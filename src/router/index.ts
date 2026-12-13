@@ -1,25 +1,25 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import DashboardView from '@/views/DashboardView.vue'
-import ComponentsView from '@/views/ComponentsView.vue'
-import UsersTableView from '@/views/UsersTableView.vue'
-import ProjectWizardView from '@/views/ProjectWizardView.vue'
-import ProfileView from '@/views/ProfileView.vue'
-import LoginView from '@/views/LoginView.vue'
-import ErrorView from '@/views/ErrorView.vue'
-import ProductsView from '@/views/ProductsView.vue'
-import ProductDetailView from '@/views/ProductDetailView.vue'
-import ProductEditorView from '@/views/ProductEditorView.vue'
-import OrdersView from '@/views/OrdersView.vue'
-import InboxView from '@/views/InboxView.vue'
-import AnalyticsView from '@/views/AnalyticsView.vue'
-import SettingsView from '@/views/SettingsView.vue'
-import OnboardingView from '@/views/OnboardingView.vue'
-import CalendarView from '@/views/CalendarView.vue'
-import KanbanView from '@/views/KanbanView.vue'
-import MailLayout from '@/layouts/MailLayout.vue'
-import MailListView from '@/views/mail/MailListView.vue'
-import MailDetailView from '@/views/mail/MailDetailView.vue'
-import MailComposeView from '@/views/mail/MailComposeView.vue'
+const DashboardView = () => import('@/views/DashboardView.vue')
+const ComponentsView = () => import('@/views/ComponentsView.vue')
+const UsersTableView = () => import('@/views/UsersTableView.vue')
+const ProjectWizardView = () => import('@/views/ProjectWizardView.vue')
+const ProfileView = () => import('@/views/ProfileView.vue')
+const LoginView = () => import('@/views/LoginView.vue')
+const ErrorView = () => import('@/views/ErrorView.vue')
+const ProductsView = () => import('@/views/ProductsView.vue')
+const ProductDetailView = () => import('@/views/ProductDetailView.vue')
+const ProductEditorView = () => import('@/views/ProductEditorView.vue')
+const OrdersView = () => import('@/views/OrdersView.vue')
+const InboxView = () => import('@/views/InboxView.vue')
+const AnalyticsView = () => import('@/views/AnalyticsView.vue')
+const SettingsView = () => import('@/views/SettingsView.vue')
+const OnboardingView = () => import('@/views/OnboardingView.vue')
+const CalendarView = () => import('@/views/CalendarView.vue')
+const KanbanView = () => import('@/views/KanbanView.vue')
+const MailLayout = () => import('@/layouts/MailLayout.vue')
+const MailListView = () => import('@/views/mail/MailListView.vue')
+const MailDetailView = () => import('@/views/mail/MailDetailView.vue')
+const MailComposeView = () => import('@/views/mail/MailComposeView.vue')
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -207,6 +207,10 @@ const router = createRouter({
       redirect: '/error/404',
     },
   ],
+})
+
+router.afterEach((to, _, failure) => {
+  if (!failure) document.title = String(to.meta.title ?? 'Admin') + ' · Tinkit'
 })
 
 export default router

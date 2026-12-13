@@ -14,7 +14,7 @@ import {
   Network,
   RotateCcw,
   Search,
-  Sparkles,
+  AlignLeft,
   Table2,
   X,
 } from 'lucide-vue-next'
@@ -674,8 +674,8 @@ function edgePath(from: GraphNode, to: GraphNode): string {
 
         <template v-if="mode === 'code'">
           <UiTooltip text="Rapikan Format (Ctrl+Shift+F)" position="bottom">
-            <button type="button" class="btn btn-ghost btn-xs h-7 px-2 gap-1 font-mono text-[11px]" :disabled="Boolean(parseError) || readOnly" @click="handleBeautify">
-              <Sparkles class="h-3.5 w-3.5 text-warning" />
+            <button type="button" class="btn btn-ghost btn-xs h-7 px-2 gap-1 font-mono text-[11px]" :disabled="Boolean(parseError) || readOnly" aria-label="Rapikan format JSON" @click="handleBeautify">
+              <AlignLeft class="h-3.5 w-3.5" />
               <span class="hidden sm:inline">Format</span>
             </button>
           </UiTooltip>

@@ -50,6 +50,7 @@ function close() {
 
 function handleSelect(item: DropdownItem) {
   if (item.disabled || item.divider) return
+  triggerRef.value?.querySelector('button')?.focus()
   emit('select', item)
   close()
 }
@@ -58,11 +59,11 @@ function handleSelect(item: DropdownItem) {
 <template>
   <div class="relative inline-flex">
     <!-- Trigger -->
-    <div ref="triggerRef" class="inline-flex" @click="toggle">
+    <div ref="triggerRef" class="inline-flex" @click="toggle" @keydown.down.prevent="isOpen = true">
       <slot name="trigger" :is-open="isOpen" :toggle="toggle">
         <button
           type="button"
-          class="btn"
+          class="btn" aria-haspopup="menu" :aria-expanded="isOpen"
           :class="[
             variant === 'ghost'
               ? 'btn-ghost'
@@ -101,7 +102,7 @@ function handleSelect(item: DropdownItem) {
             <button
               v-else
               type="button"
-              :disabled="item.disabled"
+              role="menuitem" :disabled="item.disabled"
               class="flex w-full items-center justify-between gap-2.5 rounded-btn px-3 py-2 text-xs font-semibold text-left transition-colors"
               :class="[
                 item.disabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer',

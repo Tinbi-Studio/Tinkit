@@ -46,51 +46,45 @@
     </a>
   </p>
 
-  <p>
-    <strong>⚡ Cepat dibuat. 🎨 Mudah disesuaikan. 🧩 Siap dikembangkan.</strong><br />
-    Template administrator open-source berbasis Vue 3 + TypeScript untuk dashboard, SaaS back-office, dan aplikasi internal.
-  </p>
-
-  <p>
-    <a href="https://tinkit.tinbistudio.com">🌐 Website</a> •
-    <a href="https://github.com/Tinbi-Studio/Tinkit">🐙 GitHub</a> •
-    <a href="#-fitur-unggulan">Fitur</a> •
-    <a href="#-preview">Preview</a> •
-    <a href="#-theme-studio">Theme Studio</a> •
-    <a href="#-quick-start">Quick Start</a> •
-    <a href="#-kontribusi">Kontribusi</a>
-  </p>
+  <p>Template admin Vue 3 dan TypeScript untuk aplikasi internal, katalog produk, dan pengelolaan pesanan.</p>
+  <p><a href="#preview">Preview</a> · <a href="#theme-studio">Theme Studio</a> · <a href="#quick-start">Quick Start</a> · <a href="CHANGELOG.md">Catatan rilis</a></p>
 </div>
 
 ---
 
-## 🔗 Repository & Links
+## Tinkit v0.2.0
+
+Sidebar dan pencarian halaman memakai [konfigurasi navigasi yang sama](src/config/navigation.ts). Tekan **Ctrl+K** atau **⌘K** untuk mencari halaman. Buka **Komponen** dan pilih **Lompat ke komponen** untuk melihat contoh kontrol.
+
+Dashboard dan halaman pesanan menampilkan data contoh dari [store pesanan](src/stores/orders.ts). Login, pembayaran, pengiriman, dan pengelolaan pengguna merupakan simulasi. Sebelum memasang pada aplikasi internal, ikuti [panduan integrasi](docs/integrasi.md).
+
+## Repository & Links
 
 | Link | Tujuan |
 | :--- | :--- |
-| **🌐 Website** | [tinkit.tinbistudio.com](https://tinkit.tinbistudio.com) |
-| **🐙 GitHub** | [Tinbi-Studio/Tinkit](https://github.com/Tinbi-Studio/Tinkit) |
-| **⭐ Star the repository** | [Tinbi-Studio/Tinkit/stargazers](https://github.com/Tinbi-Studio/Tinkit/stargazers) |
-| **🐛 Issues** | [Laporkan bug atau fitur](https://github.com/Tinbi-Studio/Tinkit/issues) |
-| **🔀 Fork** | [Buat versi kamu sendiri](https://github.com/Tinbi-Studio/Tinkit/fork) |
+| **Website** | [tinkit.tinbistudio.com](https://tinkit.tinbistudio.com) |
+| **GitHub** | [Tinbi-Studio/Tinkit](https://github.com/Tinbi-Studio/Tinkit) |
+| **Star the repository** | [Tinbi-Studio/Tinkit/stargazers](https://github.com/Tinbi-Studio/Tinkit/stargazers) |
+| **Issues** | [Laporkan bug atau fitur](https://github.com/Tinbi-Studio/Tinkit/issues) |
+| **Fork** | [Buat versi kamu sendiri](https://github.com/Tinbi-Studio/Tinkit/fork) |
 
 ---
 
-## 🌟 Why Tinkit?
+## Why Tinkit?
 
 **Tinkit** adalah template administrator *open-source* modern berbasis **Vue 3 + Vite + Bun + TypeScript** yang mengusung filosofi **Clean, Colorful & Adjustable**.
 
-Tidak seperti template admin yang kaku atau penuh dependensi berat, Tinkit dibangun di atas:
+Tinkit menggunakan komponen Vue dan class semantik yang bisa dipakai terpisah.
 
 - **Custom Semantic Tailwind CSS** — class seperti `.btn`, `.card`, `.badge`, `.input`, `.alert`, dan `.table`.
 - **CSS Variables sebagai design tokens** — warna, radius, surface, dan tipografi dapat diganti secara langsung.
 - **Typed Vue components** — `<UiButton>`, `<UiCard>`, `<UiModal>`, `<UiSelect>`, dan puluhan komponen lain.
 - **Live Theme Studio** — ganti preset, mode terang/gelap, warna brand, radius, font global, lalu ekspor CSS-nya.
-- **Zero heavy UI framework** — seluruh styling dapat dibaca, dimodifikasi, dan di-maintain sendiri.
+- **Font lokal** — build menyertakan Inter, Plus Jakarta Sans, dan JetBrains Mono untuk teks Latin.
 
 ---
 
-## ✨ Fitur Unggulan
+## Fitur Unggulan
 
 | Area | Yang kamu dapatkan |
 | :--- | :--- |
@@ -105,19 +99,19 @@ Tidak seperti template admin yang kaku atau penuh dependensi berat, Tinkit diban
 
 ---
 
-## 🖼️ Preview
+## Preview
 
 <div align="center">
   <img src="docs/assets/dashboard-preview.jpg" alt="Tinkit dashboard preview" width="100%" />
 </div>
 
-Halaman `/components` berfungsi sebagai dokumentasi hidup untuk seluruh class semantik dan komponen Vue.
+[Lihat tampilan terang](docs/assets/dashboard-light.jpg). Halaman `/components` berfungsi sebagai dokumentasi hidup untuk seluruh class semantik dan komponen Vue.
 
 ---
 
-## 🎨 Theme Studio
+## Theme Studio
 
-Theme Studio dapat dibuka dari sidebar, navbar, atau footer.
+Buka Theme Studio dari sidebar atau navbar desktop.
 
 | Preset | Karakter |
 | :--- | :--- |
@@ -142,7 +136,7 @@ Kamu juga dapat mengatur:
 
 ---
 
-## 🔤 Global Font Customization
+## Global Font Customization
 
 Tinkit menyediakan font picker terkurasi yang tersimpan secara persisten:
 
@@ -156,7 +150,7 @@ Pilihan ini diterapkan ke seluruh aplikasi melalui `--font-sans`, sementara `--f
 
 ---
 
-## 🚀 Quick Start
+## Quick Start
 
 Pastikan [Bun](https://bun.sh/) sudah terinstal.
 
@@ -166,7 +160,7 @@ git clone https://github.com/Tinbi-Studio/Tinkit.git
 cd Tinkit
 
 # 2. Install dependencies
-bun install
+bun install --frozen-lockfile
 
 # 3. Jalankan development server
 bun run dev
@@ -174,7 +168,10 @@ bun run dev
 # 4. Jalankan pemeriksaan TypeScript
 bun run type-check
 
-# 5. Build production
+# 5. Jalankan tes
+bun run test
+
+# 6. Build production
 bun run build
 ```
 
@@ -186,7 +183,7 @@ bun run preview
 
 ---
 
-##  Struktur Proyek
+## Struktur Proyek
 
 ```text
 src/
@@ -210,7 +207,7 @@ src/
 
 ---
 
-## 🧰 Tech Stack
+## Tech Stack
 
 - **Vue 3**
 - **TypeScript strict mode**
@@ -224,7 +221,7 @@ src/
 
 ---
 
-## 🤝 Kontribusi
+## Kontribusi
 
 Kontribusi sangat welcomed.
 
@@ -243,7 +240,7 @@ bun run build
 
 ---
 
-## 📈 Star History
+## Star History
 
 <div align="center">
   <a href="https://star-history.com/#Tinbi-Studio/Tinkit&Date">
@@ -253,7 +250,7 @@ bun run build
 
 ---
 
-## 📄 License
+## License
 
 Dilepas di bawah lisensi **MIT** — bebas digunakan untuk proyek pribadi, komersial, maupun kontribusi open-source.
 
@@ -261,5 +258,4 @@ Dilepas di bawah lisensi **MIT** — bebas digunakan untuk proyek pribadi, komer
 
 <div align="center">
   Dibangun untuk developer yang ingin dashboard rapi, berwarna, dan benar-benar bisa disesuaikan.<br />
-  <sub>Jika Tinkit membantu proyekmu, pertimbangkan untuk men-⭐ repository ini.</sub>
 </div>
