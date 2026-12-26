@@ -24,7 +24,7 @@ const MailComposeView = () => import('@/views/mail/MailComposeView.vue')
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   scrollBehavior() {
-    return { top: 0 }
+    return { top: 0, behavior: 'instant' }
   },
   routes: [
     {
@@ -32,7 +32,7 @@ const router = createRouter({
       name: 'dashboard',
       component: DashboardView,
       meta: {
-        title: 'Dashboard Overview',
+        title: 'Ringkasan penjualan',
         subtitle: 'Ringkasan analitik, performa, dan aktivitas sistem Tinkit',
       },
     },
@@ -41,7 +41,7 @@ const router = createRouter({
       name: 'components',
       component: ComponentsView,
       meta: {
-        title: 'UI Components Showcase',
+        title: 'Katalog komponen',
         subtitle: 'Katalog 20+ komponen semantik modular di atas murni Tailwind CSS',
       },
     },
@@ -59,7 +59,7 @@ const router = createRouter({
       name: 'users',
       component: UsersTableView,
       meta: {
-        title: 'Users & Data Management',
+        title: 'Pengguna',
         subtitle: 'Contoh tabel data dengan filter, pencarian, dan modal CRUD',
       },
     },
@@ -104,7 +104,7 @@ const router = createRouter({
       name: 'orders',
       component: OrdersView,
       meta: {
-        title: 'Orders & Invoices',
+        title: 'Pesanan dan faktur',
         subtitle: 'Manajemen pesanan, fulfillment, pembayaran, dan proses refund multi-kanal',
       },
     },
@@ -122,7 +122,7 @@ const router = createRouter({
       name: 'analytics',
       component: AnalyticsView,
       meta: {
-        title: 'Analytics & Insights',
+        title: 'Analitik penjualan',
         subtitle: 'Performa pendapatan, kanal akuisisi, funnel konversi, dan laporan terjadwal',
       },
     },

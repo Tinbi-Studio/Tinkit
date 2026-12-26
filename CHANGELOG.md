@@ -1,5 +1,13 @@
 # Catatan rilis
 
+## Belum dirilis
+
+- Dasbor menyelaraskan total pembayaran, grafik, progres target, dan laporan dengan periode pilihan serta pengembalian dana. Grafik harian bisa ditelusuri dengan keyboard.
+- Tema Tinkit Studio memakai aksen biru, tipografi judul yang lebih jelas, dan kartu tanpa bayangan bawaan. Tampilan pesanan, pengguna, analitik, serta Theme Studio ikut diperbarui.
+- Sidebar mengelompokkan Produk, Komunikasi, Proyek, Akun, dan Halaman contoh dalam submenu. Saat sidebar diringkas, submenu tampil di panel samping. Pencarian tetap menjangkau setiap halaman.
+- Kotak masuk membedakan pesan lewat warna latar dan posisi. Saat pengguna membaca pesan lama, tombol pesan baru memudahkan kembali ke balasan terakhir. Tanya Jawab produk tetap berupa contoh lokal.
+- Toast memakai ikon dan warna sesuai status tanpa garis tepi atau bayangan. Tumpukan bisa digulir agar halaman tetap terlihat di layar kecil.
+
 ## 0.2.0 · 13 Desember 2026
 
 - Sidebar dan pencarian halaman membaca satu daftar menu. Gunakan Ctrl+K atau ⌘K, panah, Enter, dan Escape. Katalog memiliki pilihan untuk langsung menuju contoh komponen.

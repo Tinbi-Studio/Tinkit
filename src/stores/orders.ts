@@ -6,6 +6,18 @@ export type OrderStatus = 'Processing' | 'Shipped' | 'Completed' | 'Refunded' | 
 export type PaymentStatus = 'Paid' | 'Pending' | 'Refunded'
 export type Channel = 'Website' | 'Marketplace' | 'Retail'
 
+export const paymentLabels: Record<PaymentStatus, string> = {
+  Paid: 'Lunas',
+  Pending: 'Menunggu',
+  Refunded: 'Dikembalikan',
+}
+
+export const channelLabels: Record<Channel, string> = {
+  Website: 'Situs web',
+  Marketplace: 'Lokapasar',
+  Retail: 'Toko fisik',
+}
+
 export interface OrderLine {
   id: number
   name: string
@@ -31,6 +43,12 @@ export interface Order {
   tracking: string
 }
 
+export function paidRevenueFor(orders: Order[]) {
+  return orders.reduce((sum, order) => order.payment === 'Paid'
+    ? sum + order.total - (order.refundAmount ?? 0)
+    : sum, 0)
+}
+
 export const useOrderStore = defineStore('orders', () => {
   const sample: Omit<Order, 'total'>[] = [
     {
@@ -49,7 +67,7 @@ export const useOrderStore = defineStore('orders', () => {
       status: 'Processing',
       date: '2026-10-27',
       fulfillment: 35,
-      tracking: 'Menunggu pickup kurir',
+      tracking: 'Menunggu penjemputan kurir',
     },
     {
       id: 'TNK-10481',
@@ -131,7 +149,7 @@ export const useOrderStore = defineStore('orders', () => {
       status: 'Refunded',
       date: '2026-10-21',
       fulfillment: 100,
-      tracking: 'Refund selesai 24 Okt 2026',
+      tracking: 'Pengembalian dana selesai 24 Okt 2026',
     },
     {
       id: 'TNK-10476',

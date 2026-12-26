@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onUnmounted, reactive, ref, watch } from 'vue'
 import { useToast } from '@/stores/toast'
 import {
   Mail,
@@ -31,7 +31,7 @@ import UiTooltip from '@/components/ui/UiTooltip.vue'
 import UiDropdown, { type DropdownItem } from '@/components/ui/UiDropdown.vue'
 import UiPopover from '@/components/ui/UiPopover.vue'
 import UiMessageScroll from '@/components/ui/UiMessageScroll.vue'
-import UiChatMessage, { type MessageAuthor } from '@/components/ui/UiChatMessage.vue'
+import UiChatMessage from '@/components/ui/UiChatMessage.vue'
 import UiRichEditor from '@/components/ui/UiRichEditor.vue'
 import UiFileUpload, { type UploadedFileItem } from '@/components/ui/UiFileUpload.vue'
 import UiCheckbox from '@/components/ui/UiCheckbox.vue'
@@ -552,14 +552,7 @@ function priorityBadge(priority: string): 'error' | 'info' | 'neutral' {
   return 'neutral'
 }
 
-function authorFor(message: InboxMessage): MessageAuthor | undefined {
-  const conversation = activeConversation.value
-  if (message.role === 'system' || !conversation) return undefined
-  if (message.role === 'assistant') {
-    return { name: conversation.name, status: conversation.status }
-  }
-  return { name: 'Anda · Tinkit Support', status: 'online' }
-}
+const priorityLabels = { High: 'Tinggi', Normal: 'Normal', Low: 'Rendah' }
 
 function scrollToLatest() {
   nextTick(() => messageScrollRef.value?.scrollToBottom())
@@ -644,13 +637,13 @@ function sendMessage() {
       ? `\n\nLampiran:\n${attachments.map((file) => `- ${file.name}`).join('\n')}`
       : ''
 
-  const message: InboxMessage = {
+  const message = reactive<InboxMessage>({
     id: nextMessageId(),
     role: 'user',
     content: `${text || 'Mengirim lampiran'}${attachmentNote}`,
     time: currentTime(),
     status: 'sending',
-  }
+  })
   conversation.messages.push(message)
   conversation.lastActive = 'Baru saja'
   draft.value = ''
@@ -669,15 +662,14 @@ function sendMessage() {
   )
   timers.push(
     window.setTimeout(() => {
-      typing.value = true
-      scrollToLatest()
+      if (activeId.value === conversation.id) typing.value = true
     }, 1200),
   )
   timers.push(
     window.setTimeout(() => {
-      typing.value = false
+      if (activeId.value === conversation.id) typing.value = false
       const reply =
-        'Terima kasih atas informasinya! Saya cek dulu ke tim gudang, estimasi 5 menit ya kak.'
+        'Terima kasih informasinya, Kak. Saya cek dulu, ya.'
       conversation.messages.push({
         id: nextMessageId(),
         role: 'assistant',
@@ -685,7 +677,6 @@ function sendMessage() {
         time: currentTime(),
       })
       if (activeId.value !== conversation.id) conversation.unread += 1
-      scrollToLatest()
     }, 2800),
   )
 }
@@ -799,58 +790,40 @@ watch(activeId, () => {
   scrollToLatest()
 })
 
-watch(
-  () => activeConversation.value?.messages.length,
-  () => scrollToLatest(),
-)
-
 onUnmounted(() => {
   timers.forEach((timer) => window.clearTimeout(timer))
 })
 </script>
 
 <template>
-  <div class="space-y-5">
+  <div class="inbox space-y-5">
     <!-- Page Header -->
     <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div>
-        <h4 class="text-xl font-bold text-[var(--text)]">Support Inbox</h4>
-        <p class="mt-0.5 text-sm text-[var(--text-muted)]">
-          Kelola percakapan pelanggan, balasan cepat, dan riwayat pesanan dalam satu ruang kerja.
+        <h1>Kotak masuk</h1>
+        <p class="mt-1 text-sm text-theme-muted">
+          {{ conversations.length }} percakapan · {{ unreadTotal }} belum dibaca · Data contoh
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-2.5">
-        <UiBadge variant="primary" soft class="gap-1.5">
-          {{ conversations.length }} percakapan
-        </UiBadge>
-        <UiBadge variant="warning" soft dot>{{ unreadTotal }} belum dibaca</UiBadge>
+        <button v-if="flaggedTotal || conversationFilter === 'flagged'" type="button"
+          class="btn btn-ghost btn-sm" :class="{ 'bg-theme-accent-soft': conversationFilter === 'flagged' }"
+          :aria-pressed="conversationFilter === 'flagged'"
+          @click="setFilter(conversationFilter === 'flagged' ? 'all' : 'flagged')">
+          <Star class="size-4 fill-warning text-warning" aria-hidden="true" /> Prioritas ({{ flaggedTotal }})
+        </button>
         <UiButton variant="primary" size="sm" :icon="Plus" @click="openCompose">
-          Percakapan Baru
+          Percakapan baru
         </UiButton>
       </div>
     </div>
 
-    <UiAlert v-if="flaggedTotal > 0" variant="warning" title="Percakapan prioritas menunggu tindak lanjut">
-      <p>
-        {{ flaggedTotal }} percakapan ditandai prioritas tinggi, termasuk kasus refund yang perlu
-        eskalasi supervisor sebelum akhir shift.
-      </p>
-      <template #actions>
-        <button class="btn btn-warning btn-sm" @click="setFilter('flagged')">
-          Lihat Percakapan
-        </button>
-      </template>
-    </UiAlert>
-
-    <div
-      class="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,300px)_minmax(0,1fr)_minmax(0,320px)]"
-    >
+    <div class="inbox-grid grid grid-cols-1 gap-4">
       <!-- Conversation List -->
-      <section class="card flex h-[22rem] flex-col overflow-hidden xl:h-[calc(100vh-14rem)] xl:min-h-[620px]">
-        <div class="flex items-center justify-between gap-2 border-b border-base-300/80 px-4 py-3">
+      <section class="card h-[22rem] overflow-hidden" aria-label="Daftar percakapan">
+        <div class="flex items-center justify-between gap-2 px-4 pt-4">
           <div class="min-w-0">
-            <h5 class="truncate text-sm font-bold text-base-content">Percakapan</h5>
-            <p class="text-[11px] text-base-content/50">{{ filterLabel }} · {{ filteredConversations.length }} hasil</p>
+            <h2 class="truncate">Percakapan</h2>
           </div>
           <UiDropdown
             label="Filter"
@@ -867,7 +840,7 @@ onUnmounted(() => {
             <template #trigger>
               <button
                 type="button"
-                class="btn btn-ghost btn-xs gap-1.5 border border-base-300"
+                class="btn btn-ghost btn-xs gap-1.5"
                 :title="`Filter: ${filterLabel}`"
               >
                 <Filter class="h-3.5 w-3.5" />
@@ -877,8 +850,8 @@ onUnmounted(() => {
           </UiDropdown>
         </div>
 
-        <div class="border-b border-base-300/80 p-3">
-          <UiInput v-model="searchQuery" placeholder="Cari nama, email, atau pesan..." size="sm">
+        <div class="px-3 pt-3">
+          <UiInput v-model="searchQuery" class="inbox-search" aria-label="Cari percakapan" placeholder="Cari nama, email, atau pesan…" size="sm">
             <template #icon-left>
               <Search class="h-4 w-4" />
             </template>
@@ -886,14 +859,15 @@ onUnmounted(() => {
         </div>
 
         <div class="flex-1 overflow-y-auto p-2 scrollbar-thin">
-          <div
+          <button
             v-for="conversation in filteredConversations"
             :key="conversation.id"
-            class="mb-1 cursor-pointer rounded-btn border p-3 transition-all"
+            type="button" :aria-pressed="conversation.id === activeId"
+            class="mb-1 block w-full rounded-panel p-3 text-left transition-colors"
             :class="
               conversation.id === activeId
-                ? 'border-primary/30 bg-primary/10'
-                : 'border-transparent hover:border-base-300 hover:bg-base-200/50'
+                ? 'bg-theme-accent-soft'
+                : 'hover:bg-surface-raised'
             "
             @click="selectConversation(conversation)"
           >
@@ -901,15 +875,15 @@ onUnmounted(() => {
               <UiAvatar
                 :name="conversation.name"
                 :status="conversation.status"
-                :size="'sm'"
-                :variant="conversation.priority === 'High' ? 'error' : 'primary'"
+                size="sm" flat
+                :variant="conversation.id === activeId ? 'primary' : 'neutral'"
               />
               <div class="min-w-0 flex-1">
                 <div class="flex items-center justify-between gap-2">
-                  <p class="truncate text-xs font-bold text-base-content">{{ conversation.name }}</p>
-                  <span class="shrink-0 text-[10px] text-base-content/45">{{ conversation.lastActive }}</span>
+                  <p class="truncate text-sm font-semibold text-theme-text">{{ conversation.name }}</p>
+                  <span class="shrink-0 text-[11px] text-theme-muted">{{ conversation.lastActive }}</span>
                 </div>
-                <p class="mt-0.5 line-clamp-1 text-[11px] text-base-content/55">
+                <p class="mt-0.5 truncate text-[13px] text-theme-muted">
                   {{ conversation.messages[conversation.messages.length - 1]?.content }}
                 </p>
                 <div class="mt-1.5 flex items-center gap-1.5">
@@ -917,9 +891,7 @@ onUnmounted(() => {
                     v-if="conversation.flagged"
                     class="h-3 w-3 fill-warning text-warning"
                   />
-                  <UiBadge :variant="channelBadge(conversation.channel)" soft size="sm">
-                    {{ conversation.channel }}
-                  </UiBadge>
+                  <span class="text-xs text-theme-muted">{{ conversation.channel }}</span>
                   <UiBadge
                     v-if="conversation.unread > 0"
                     variant="primary"
@@ -931,7 +903,7 @@ onUnmounted(() => {
                 </div>
               </div>
             </div>
-          </div>
+          </button>
 
           <UiEmptyState
             v-if="filteredConversations.length === 0"
@@ -947,30 +919,26 @@ onUnmounted(() => {
           </UiEmptyState>
         </div>
 
-        <div class="border-t border-base-300/80 px-4 py-2.5 text-[10px] text-base-content/45">
+        <div class="px-4 py-3 text-xs text-theme-muted">
           Menampilkan {{ filteredConversations.length }} dari {{ conversations.length }} percakapan aktif
         </div>
       </section>
 
       <!-- Chat Thread -->
-      <section class="card flex h-[34rem] flex-col overflow-hidden xl:h-[calc(100vh-14rem)] xl:min-h-[620px]">
+      <section class="card h-[max(34rem,80dvh)] overflow-hidden" aria-label="Percakapan aktif">
         <template v-if="activeConversation">
-          <div class="flex items-center justify-between gap-3 border-b border-base-300/80 px-4 py-3">
+          <div class="flex items-center justify-between gap-2 px-3 py-4 sm:px-4">
             <div class="flex min-w-0 items-center gap-3">
               <UiAvatar
                 :name="activeConversation.name"
                 :status="activeConversation.status"
-                size="md"
-                :variant="activeConversation.priority === 'High' ? 'error' : 'primary'"
+                size="md" flat
               />
               <div class="min-w-0">
                 <div class="flex items-center gap-2">
                   <p class="truncate text-sm font-bold text-base-content">{{ activeConversation.name }}</p>
-                  <UiBadge :variant="priorityBadge(activeConversation.priority)" soft size="sm">
-                    {{ activeConversation.priority }}
-                  </UiBadge>
                 </div>
-                <p class="truncate text-[11px] text-base-content/50">
+                <p class="truncate text-xs text-theme-muted">
                   {{ activeConversation.email }} · {{ activeConversation.channel }}
                 </p>
               </div>
@@ -981,6 +949,7 @@ onUnmounted(() => {
                 <button
                   type="button"
                   class="btn btn-ghost btn-xs btn-circle"
+                  aria-label="Prioritaskan percakapan" :aria-pressed="priorityFlag"
                   @click="priorityFlag = !priorityFlag"
                 >
                   <Star
@@ -1010,7 +979,7 @@ onUnmounted(() => {
                     <span>{{ activeConversation.city }}</span>
                   </div>
                   <div class="flex items-center justify-between border-t border-[var(--border)] pt-2">
-                    <span class="text-base-content/60">Lifetime value</span>
+                    <span class="text-theme-muted">Total belanja</span>
                     <strong class="font-mono text-base-content">{{ formatIDR(activeConversation.lifetimeValue) }}</strong>
                   </div>
                 </div>
@@ -1032,32 +1001,28 @@ onUnmounted(() => {
             </div>
           </div>
 
-          <UiMessageScroll ref="messageScrollRef" class="flex-1">
+          <UiMessageScroll ref="messageScrollRef" class="thread flex-1">
             <UiChatMessage
               v-for="message in activeConversation.messages"
               :key="message.id"
               :role="message.role"
               :content="message.content"
-              :author="authorFor(message)"
               :timestamp="message.time"
               :status="message.status"
-              avatar-size="sm"
             />
 
             <UiChatMessage
               v-if="typing"
               role="assistant"
-              :author="{ name: activeConversation.name, status: activeConversation.status }"
-              avatar-size="sm"
             >
-              <span class="inline-flex items-center gap-2 text-xs text-base-content/60">
+              <span class="inline-flex items-center gap-2 text-xs text-theme-muted">
                 <UiSpinner size="xs" />
                 {{ activeConversation.name }} sedang mengetik...
               </span>
             </UiChatMessage>
           </UiMessageScroll>
 
-          <div class="border-t border-base-300/80 bg-base-200/25 p-3">
+          <div class="shrink-0 p-3 sm:p-4">
             <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
               <UiDropdown
                 label="Balasan Cepat"
@@ -1069,7 +1034,7 @@ onUnmounted(() => {
               <UiCheckbox v-model="internalMode" label="Catatan internal" />
             </div>
 
-            <div class="flex items-end gap-2">
+            <div class="chat-composer" :class="{ 'bg-warning/10': internalMode }">
               <UiPopover
                 title="Lampiran"
                 subtitle="Maksimal 5 MB per berkas"
@@ -1079,7 +1044,7 @@ onUnmounted(() => {
                 <template #trigger>
                   <button
                     type="button"
-                    class="btn btn-ghost btn-sm btn-square relative border border-base-300"
+                    class="btn btn-ghost btn-sm btn-square relative"
                     aria-label="Lampiran"
                   >
                     <Paperclip class="h-4 w-4" />
@@ -1108,11 +1073,12 @@ onUnmounted(() => {
 
               <UiTextarea
                 v-model="draft"
-                class="flex-1"
+                class="min-w-0 flex-1"
+                :aria-label="internalMode ? 'Catatan internal' : 'Balasan'"
                 :rows="1"
                 :max-rows="6"
                 auto-grow
-                show-count
+                :show-count="draft.length > 1800"
                 :maxlength="2000"
                 :placeholder="
                   internalMode
@@ -1127,17 +1093,15 @@ onUnmounted(() => {
                 size="sm"
                 :icon="Send"
                 icon-only
+                class="shrink-0 border-0 shadow-none"
                 :disabled="!draft.trim() && pendingAttachments.length === 0"
-                title="Kirim pesan"
+                :title="internalMode ? 'Simpan catatan' : 'Kirim pesan'"
                 @click="sendMessage"
               />
             </div>
-            <p class="mt-1.5 flex flex-wrap items-center gap-1 text-[10px] text-base-content/40">
-              <span>Tekan</span>
-              <kbd class="rounded border border-base-300 bg-base-200 px-1 py-0.5 font-mono text-[9px] leading-none">Enter</kbd>
-              <span>untuk mengirim,</span>
-              <kbd class="rounded border border-base-300 bg-base-200 px-1 py-0.5 font-mono text-[9px] leading-none">Shift + Enter</kbd>
-              <span>untuk baris baru.</span>
+            <p v-if="internalMode" class="mt-2 text-xs text-theme-muted">Catatan hanya terlihat oleh tim.</p>
+            <p v-else class="mt-2 hidden text-xs text-theme-muted sm:block">
+              Enter untuk mengirim · Shift + Enter untuk baris baru
             </p>
           </div>
         </template>
@@ -1156,72 +1120,72 @@ onUnmounted(() => {
       </section>
 
       <!-- Customer Details -->
-      <section class="card flex h-[30rem] flex-col overflow-hidden xl:h-[calc(100vh-14rem)] xl:min-h-[620px]">
+      <section class="card customer h-[30rem] overflow-hidden" aria-label="Detail pelanggan">
         <template v-if="activeConversation">
-          <div class="flex-1 overflow-y-auto p-4 scrollbar-thin">
+          <div class="flex-1 overflow-y-auto p-3">
             <UiTabs v-model="detailTab" :items="detailTabs" variant="pills" size="sm" full-width>
               <template #info>
                 <div class="space-y-4">
-              <div class="flex flex-col items-center gap-2 rounded-box border border-base-300 bg-base-200/30 p-4 text-center">
-                <UiAvatar
-                  :name="activeConversation.name"
-                  :status="activeConversation.status"
-                  size="lg"
-                  :variant="activeConversation.priority === 'High' ? 'error' : 'primary'"
-                />
-                <div>
-                  <p class="text-sm font-bold text-base-content">{{ activeConversation.name }}</p>
-                  <p class="text-[11px] text-base-content/50">{{ activeConversation.email }}</p>
-                </div>
-                <div class="flex flex-wrap justify-center gap-1.5">
-                  <UiBadge :variant="priorityBadge(activeConversation.priority)" soft dot size="sm">
-                    {{ activeConversation.priority }} priority
-                  </UiBadge>
-                  <UiBadge :variant="channelBadge(activeConversation.channel)" soft size="sm">
-                    {{ activeConversation.channel }}
-                  </UiBadge>
-                </div>
-              </div>
+                  <div class="flex flex-col items-center gap-2 rounded-panel bg-surface-bg p-4 text-center">
+                    <UiAvatar
+                      :name="activeConversation.name"
+                      :status="activeConversation.status"
+                      size="lg" flat
+                    />
+                    <div>
+                      <p class="text-sm font-bold text-base-content">{{ activeConversation.name }}</p>
+                      <p class="text-xs text-theme-muted [overflow-wrap:anywhere]">{{ activeConversation.email }}</p>
+                    </div>
+                    <div class="flex flex-wrap justify-center gap-1.5">
+                      <UiBadge :variant="priorityBadge(activeConversation.priority)" soft dot size="sm">
+                        Prioritas {{ priorityLabels[activeConversation.priority].toLowerCase() }}
+                      </UiBadge>
+                      <UiBadge :variant="channelBadge(activeConversation.channel)" soft size="sm">
+                        {{ activeConversation.channel }}
+                      </UiBadge>
+                    </div>
+                  </div>
 
-              <UiList :items="customerMetaItems" compact />
+                  <UiList :items="customerMetaItems" compact :bordered="false" :hoverable="false" />
 
-              <div class="rounded-box border border-base-300 p-3.5">
-                <div class="mb-1.5 flex items-center justify-between">
-                  <p class="text-[11px] font-semibold text-base-content/45">
-                    Loyalty Tier
-                  </p>
-                  <UiBadge variant="warning" soft size="sm">Gold</UiBadge>
-                </div>
-                <UiProgress :value="activeConversation.loyalty" variant="warning" size="sm" show-value />
-                <p class="mt-2 text-[11px] text-base-content/55">
-                  Total belanja {{ formatIDR(activeConversation.lifetimeValue) }} · {{ activeConversation.orders.length }} pesanan
-                </p>
-              </div>
+                  <div class="rounded-panel bg-surface-bg p-3.5">
+                    <div class="mb-1.5 flex items-center justify-between">
+                      <p class="text-xs font-semibold text-theme-muted">
+                        Tingkat loyalitas
+                      </p>
+                      <UiBadge variant="warning" soft size="sm">Gold</UiBadge>
+                    </div>
+                    <UiProgress :value="activeConversation.loyalty" variant="warning" size="sm" show-value />
+                    <p class="mt-2 text-xs text-theme-muted">
+                      Total belanja {{ formatIDR(activeConversation.lifetimeValue) }} · {{ activeConversation.orders.length }} pesanan
+                    </p>
+                  </div>
 
-              <UiSelectTag
-                v-model="customerTags"
-                :options="tagOptions"
-                label="Tag Pelanggan"
-                placeholder="Tambah tag..."
-                :max-tags="6"
-                allow-create
-              />
+                  <UiSelectTag
+                    v-model="customerTags"
+                    :options="tagOptions"
+                    label="Tag Pelanggan"
+                    placeholder="Tambah tag..."
+                    :max-tags="6"
+                    allow-create
+                  />
 
-              <UiCheckbox
-                v-model="priorityFlag"
-                label="Prioritaskan percakapan ini"
-                description="Muncul di antrean atas seluruh agen support."
-                variant="warning"
-              />
+                  <UiCheckbox
+                    v-model="priorityFlag"
+                    label="Prioritaskan percakapan ini"
+                    description="Muncul di antrean atas seluruh agen support."
+                    variant="warning"
+                  />
 
-              <UiAlert variant="info" style-type="soft" title="SLA respons 4 jam">
-                <p v-if="activeConversation.channel === 'Marketplace'">
-                  Kanal marketplace mewajibkan balasan pertama dalam 4 jam agar rating toko tetap aman.
-                </p>
-                <p v-else>
-                  Target balasan pertama 4 jam pada jam kerja. Eskalasi ke supervisor bila melewati batas.
-                </p>
-              </UiAlert>
+                  <UiAlert variant="info" style-type="soft">
+                    <p class="mb-1 font-semibold text-theme-text">SLA respons 4 jam</p>
+                    <p v-if="activeConversation.channel === 'Marketplace'">
+                      Kanal marketplace mewajibkan balasan pertama dalam 4 jam agar rating toko tetap aman.
+                    </p>
+                    <p v-else>
+                      Target balasan pertama 4 jam pada jam kerja. Eskalasi ke supervisor bila melewati batas.
+                    </p>
+                  </UiAlert>
                 </div>
               </template>
 
@@ -1367,3 +1331,23 @@ onUnmounted(() => {
     </UiModal>
   </div>
 </template>
+
+<style scoped>
+.inbox { container-type: inline-size; }
+.inbox-grid > section { min-width: 0; }
+.inbox-search :deep(input) { background: var(--bg); border: 0; min-height: 2.25rem; }
+.inbox-search :deep(input:focus) { box-shadow: none; outline: 2px solid rgb(var(--p-ink)); }
+.thread { background: color-mix(in srgb, var(--surface-card) 45%, var(--bg)); }
+.customer :deep([role=tablist]) { gap: 0.25rem; }
+.customer :deep([role=tab]) { padding-inline: 0.5rem; }
+.customer :deep([role=tabpanel]) { padding: 0; }
+@container (min-width: 680px) {
+  .inbox-grid { grid-template-columns: 16.5rem minmax(0, 1fr); }
+  .inbox-grid > section:not(.customer) { height: max(38rem, calc(100dvh - 11rem)); }
+  .customer { grid-column: 1 / -1; }
+}
+@container (min-width: 980px) {
+  .inbox-grid { grid-template-columns: minmax(16.5rem, 24%) minmax(0, 1fr) minmax(18rem, 26%); }
+  .customer { grid-column: auto; height: max(38rem, calc(100dvh - 11rem)); }
+}
+</style>

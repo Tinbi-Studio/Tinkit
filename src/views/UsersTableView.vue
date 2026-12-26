@@ -18,28 +18,28 @@ interface UserRecord {
   name: string
   handle: string
   email: string
-  role: 'Admin' | 'Editor' | 'Author' | 'Maintainer' | 'Subscriber'
+  role: 'Admin' | 'Editor' | 'Penulis' | 'Pengelola' | 'Pelanggan'
   department: string
   plan: string
-  status: 'Active' | 'Pending' | 'Inactive'
+  status: 'Aktif' | 'Menunggu' | 'Nonaktif'
   joinedAt: string
 }
 
 const toast = useToast()
 
 const users = ref<UserRecord[]>([
-  { id: 1, name: 'Arif Budiman', handle: '@arifb', email: 'arif.budiman@tinkit.example', role: 'Admin', department: 'Engineering', plan: 'Enterprise', status: 'Active', joinedAt: '12 Jan 2024' },
-  { id: 2, name: 'Rina Kartika', handle: '@rinak', email: 'rina.kartika@tinkit.example', role: 'Maintainer', department: 'Design Studio', plan: 'Team', status: 'Active', joinedAt: '04 Feb 2024' },
-  { id: 3, name: 'Dimas Pratama', handle: '@dimasp', email: 'dimas.pratama@tinkit.example', role: 'Editor', department: 'Engineering', plan: 'Company', status: 'Active', joinedAt: '19 Mar 2024' },
-  { id: 4, name: 'Nadia Putri', handle: '@nadiap', email: 'nadia.putri@tinkit.example', role: 'Author', department: 'Product', plan: 'Basic', status: 'Pending', joinedAt: '28 Apr 2024' },
-  { id: 5, name: 'Fajar Nugroho', handle: '@fajarn', email: 'fajar.nugroho@tinkit.example', role: 'Subscriber', department: 'Marketing', plan: 'Basic', status: 'Active', joinedAt: '15 Mei 2024' },
-  { id: 6, name: 'Siti Aminah', handle: '@sitia', email: 'siti.aminah@tinkit.example', role: 'Admin', department: 'Finance', plan: 'Enterprise', status: 'Active', joinedAt: '02 Jun 2024' },
-  { id: 7, name: 'Hendra Wijaya', handle: '@hendraw', email: 'hendra.wijaya@tinkit.example', role: 'Maintainer', department: 'Engineering', plan: 'Team', status: 'Inactive', joinedAt: '21 Jul 2024' },
-  { id: 8, name: 'Maya Sari', handle: '@mayas', email: 'maya.sari@tinkit.example', role: 'Editor', department: 'Customer Success', plan: 'Company', status: 'Active', joinedAt: '09 Agu 2024' },
-  { id: 9, name: 'Reza Rahadian', handle: '@rezar', email: 'reza.rahadian@tinkit.example', role: 'Author', department: 'Design Studio', plan: 'Team', status: 'Active', joinedAt: '14 Sep 2024' },
-  { id: 10, name: 'Larasati Dewi', handle: '@larasatid', email: 'larasati.dewi@tinkit.example', role: 'Subscriber', department: 'Product', plan: 'Basic', status: 'Pending', joinedAt: '30 Okt 2024' },
-  { id: 11, name: 'Bima Sakti', handle: '@bimas', email: 'bima.sakti@tinkit.example', role: 'Editor', department: 'Engineering', plan: 'Enterprise', status: 'Active', joinedAt: '11 Nov 2024' },
-  { id: 12, name: 'Putri Ayu', handle: '@putria', email: 'putri.ayu@tinkit.example', role: 'Subscriber', department: 'Marketing', plan: 'Basic', status: 'Inactive', joinedAt: '05 Des 2024' },
+  { id: 1, name: 'Arif Budiman', handle: '@arifb', email: 'arif.budiman@tinkit.example', role: 'Admin', department: 'Teknik', plan: 'Perusahaan', status: 'Aktif', joinedAt: '12 Jan 2024' },
+  { id: 2, name: 'Rina Kartika', handle: '@rinak', email: 'rina.kartika@tinkit.example', role: 'Pengelola', department: 'Studio Desain', plan: 'Tim', status: 'Aktif', joinedAt: '04 Feb 2024' },
+  { id: 3, name: 'Dimas Pratama', handle: '@dimasp', email: 'dimas.pratama@tinkit.example', role: 'Editor', department: 'Teknik', plan: 'Bisnis', status: 'Aktif', joinedAt: '19 Mar 2024' },
+  { id: 4, name: 'Nadia Putri', handle: '@nadiap', email: 'nadia.putri@tinkit.example', role: 'Penulis', department: 'Produk', plan: 'Dasar', status: 'Menunggu', joinedAt: '28 Apr 2024' },
+  { id: 5, name: 'Fajar Nugroho', handle: '@fajarn', email: 'fajar.nugroho@tinkit.example', role: 'Pelanggan', department: 'Pemasaran', plan: 'Dasar', status: 'Aktif', joinedAt: '15 Mei 2024' },
+  { id: 6, name: 'Siti Aminah', handle: '@sitia', email: 'siti.aminah@tinkit.example', role: 'Admin', department: 'Keuangan', plan: 'Perusahaan', status: 'Aktif', joinedAt: '02 Jun 2024' },
+  { id: 7, name: 'Hendra Wijaya', handle: '@hendraw', email: 'hendra.wijaya@tinkit.example', role: 'Pengelola', department: 'Teknik', plan: 'Tim', status: 'Nonaktif', joinedAt: '21 Jul 2024' },
+  { id: 8, name: 'Maya Sari', handle: '@mayas', email: 'maya.sari@tinkit.example', role: 'Editor', department: 'Layanan Pelanggan', plan: 'Bisnis', status: 'Aktif', joinedAt: '09 Agu 2024' },
+  { id: 9, name: 'Reza Rahadian', handle: '@rezar', email: 'reza.rahadian@tinkit.example', role: 'Penulis', department: 'Studio Desain', plan: 'Tim', status: 'Aktif', joinedAt: '14 Sep 2024' },
+  { id: 10, name: 'Larasati Dewi', handle: '@larasatid', email: 'larasati.dewi@tinkit.example', role: 'Pelanggan', department: 'Produk', plan: 'Dasar', status: 'Menunggu', joinedAt: '30 Okt 2024' },
+  { id: 11, name: 'Bima Sakti', handle: '@bimas', email: 'bima.sakti@tinkit.example', role: 'Editor', department: 'Teknik', plan: 'Perusahaan', status: 'Aktif', joinedAt: '11 Nov 2024' },
+  { id: 12, name: 'Putri Ayu', handle: '@putria', email: 'putri.ayu@tinkit.example', role: 'Pelanggan', department: 'Pemasaran', plan: 'Dasar', status: 'Nonaktif', joinedAt: '05 Des 2024' },
 ])
 
 // Filters & Sorting
@@ -53,27 +53,27 @@ const sortAsc = ref(true)
 const roleOptions = [
   { label: 'Semua peran', value: 'ALL' },
   { label: 'Admin', value: 'Admin' },
-  { label: 'Author', value: 'Author' },
+  { label: 'Penulis', value: 'Penulis' },
   { label: 'Editor', value: 'Editor' },
-  { label: 'Maintainer', value: 'Maintainer' },
-  { label: 'Subscriber', value: 'Subscriber' },
+  { label: 'Pengelola', value: 'Pengelola' },
+  { label: 'Pelanggan', value: 'Pelanggan' },
 ]
 
 const departmentOptions = [
   { label: 'Semua departemen', value: 'ALL' },
-  { label: 'Engineering', value: 'Engineering' },
-  { label: 'Design Studio', value: 'Design Studio' },
-  { label: 'Product', value: 'Product' },
-  { label: 'Marketing', value: 'Marketing' },
-  { label: 'Finance', value: 'Finance' },
-  { label: 'Customer Success', value: 'Customer Success' },
+  { label: 'Teknik', value: 'Teknik' },
+  { label: 'Studio Desain', value: 'Studio Desain' },
+  { label: 'Produk', value: 'Produk' },
+  { label: 'Pemasaran', value: 'Pemasaran' },
+  { label: 'Keuangan', value: 'Keuangan' },
+  { label: 'Layanan Pelanggan', value: 'Layanan Pelanggan' },
 ]
 
 const statusOptions = [
   { label: 'Semua status', value: 'ALL' },
-  { label: 'Active', value: 'Active' },
-  { label: 'Pending', value: 'Pending' },
-  { label: 'Inactive', value: 'Inactive' },
+  { label: 'Aktif', value: 'Aktif' },
+  { label: 'Menunggu', value: 'Menunggu' },
+  { label: 'Nonaktif', value: 'Nonaktif' },
 ]
 
 // Pagination & Selection
@@ -84,12 +84,12 @@ const selectedIds = ref<number[]>([])
 watch(pageSize, () => { currentPage.value = 1 })
 
 const userExportCols = [
-  { key: 'name', label: 'Full Name' },
-  { key: 'handle', label: 'Username' },
+  { key: 'name', label: 'Nama lengkap' },
+  { key: 'handle', label: 'Nama pengguna' },
   { key: 'email', label: 'Email' },
-  { key: 'role', label: 'Role' },
-  { key: 'department', label: 'Department' },
-  { key: 'plan', label: 'Plan' },
+  { key: 'role', label: 'Peran' },
+  { key: 'department', label: 'Departemen' },
+  { key: 'plan', label: 'Paket' },
   { key: 'status', label: 'Status' },
 ]
 
@@ -97,7 +97,7 @@ async function handleExportUsersXLSX() {
   if (!filteredUsers.value.length) return
   try {
     await exportToXLSX(userExportCols, filteredUsers.value, {
-      filename: 'tinkit-users-list', sheetName: 'Users Directory', title: 'Direktori pengguna',
+      filename: 'tinkit-users-list', sheetName: 'Direktori pengguna', title: 'Direktori pengguna',
     })
     toast.success('File Excel berhasil dibuat')
   } catch {
@@ -108,7 +108,7 @@ async function handleExportUsersXLSX() {
 function handleExportUsersPDF() {
   if (!filteredUsers.value.length) return
   const opened = exportToPDF(userExportCols, filteredUsers.value, {
-    title: 'Tinkit Enterprise Users Directory',
+    title: 'Direktori pengguna Tinkit',
   })
   if (!opened) toast.error('Jendela cetak diblokir', 'Izinkan pop-up untuk mencetak PDF.')
 }
@@ -206,7 +206,7 @@ function openUser(user?: UserRecord) {
   editing.value = user ?? null
   newUser.value = {
     name: user?.name ?? '', email: user?.email ?? '', role: user?.role ?? 'Editor',
-    department: user?.department ?? '', plan: user?.plan ?? 'Team',
+    department: user?.department ?? '', plan: user?.plan ?? 'Tim',
   }
   showAddModal.value = true
 }
@@ -214,8 +214,8 @@ const newUser = ref({
   name: '',
   email: '',
   role: 'Editor' as UserRecord['role'],
-  department: 'Engineering',
-  plan: 'Team',
+  department: 'Teknik',
+  plan: 'Tim',
 })
 
 function handleAddUser() {
@@ -241,20 +241,20 @@ function handleAddUser() {
     handle,
     email: newUser.value.email.trim(),
     role: newUser.value.role,
-    department: newUser.value.department.trim() || 'Engineering',
+    department: newUser.value.department.trim() || 'Teknik',
     plan: newUser.value.plan,
-    status: 'Active',
+    status: 'Aktif',
     joinedAt: 'Baru saja',
   })
   showAddModal.value = false
   toast.success('Pengguna Ditambahkan', `${newUser.value.name} berhasil didaftarkan.`)
-  newUser.value = { name: '', email: '', role: 'Editor', department: 'Engineering', plan: 'Team' }
+  newUser.value = { name: '', email: '', role: 'Editor', department: 'Teknik', plan: 'Tim' }
 }
 
 const statusBadgeMap: Record<UserRecord['status'], string> = {
-  Active: 'badge-soft badge-success',
-  Pending: 'badge-soft badge-warning',
-  Inactive: 'badge-soft badge-neutral',
+  Aktif: 'badge-soft badge-success',
+  Menunggu: 'badge-soft badge-warning',
+  Nonaktif: 'badge-soft badge-neutral',
 }
 
 function getInitials(name: string) {
@@ -271,31 +271,31 @@ function getInitials(name: string) {
   <div class="space-y-4">
     <div>
       <h1 class="text-2xl font-semibold tracking-tight">Pengguna</h1>
-      <p class="mt-1 text-sm text-[var(--text-muted)]">Data contoh · {{ users.length }} pengguna, {{ users.filter(user => user.status === 'Active').length }} aktif, {{ users.filter(user => user.status === 'Pending').length }} menunggu.</p>
+      <p class="mt-1 text-sm text-[var(--text-muted)]">Data contoh · {{ users.length }} pengguna, {{ users.filter(user => user.status === 'Aktif').length }} aktif, {{ users.filter(user => user.status === 'Menunggu').length }} menunggu.</p>
     </div>
 
     <!-- Main Users List Card (Filter pengguna + Action Toolbar + Table + Pagination) -->
     <div class="card card-bordered overflow-visible">
-      <!-- 1. Search Filters Header Section -->
+      <!-- 1. Filter pengguna Header Section -->
       <div class="p-5">
-        <h5 class="card-title mb-4">Search Filters</h5>
+        <h5 class="card-title mb-4">Filter pengguna</h5>
         <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
           <UiSelect
             v-model="roleFilter"
             :options="roleOptions"
-            placeholder="Select Role"
+            placeholder="Pilih peran"
             :clearable="false"
           />
           <UiSelect
             v-model="departmentFilter"
             :options="departmentOptions"
-            placeholder="Select Department"
+            placeholder="Pilih departemen"
             :clearable="false"
           />
           <UiSelect
             v-model="statusFilter"
             :options="statusOptions"
-            placeholder="Select Status"
+            placeholder="Pilih status"
             :clearable="false"
           />
         </div>
@@ -371,7 +371,7 @@ function getInitials(name: string) {
               </th>
               <th>
                 <button
-                  class="inline-flex items-center gap-1.5 hover:text-primary transition-colors uppercase"
+                  class="inline-flex items-center gap-1.5 hover:text-primary transition-colors"
                   @click="toggleSort('name')"
                 >
                   Pengguna
@@ -381,7 +381,7 @@ function getInitials(name: string) {
               <th>Email</th>
               <th>
                 <button
-                  class="inline-flex items-center gap-1.5 hover:text-primary transition-colors uppercase"
+                  class="inline-flex items-center gap-1.5 hover:text-primary transition-colors"
                   @click="toggleSort('role')"
                 >
                   Peran
@@ -390,7 +390,7 @@ function getInitials(name: string) {
               </th>
               <th>
                 <button
-                  class="inline-flex items-center gap-1.5 hover:text-primary transition-colors uppercase"
+                  class="inline-flex items-center gap-1.5 hover:text-primary transition-colors"
                   @click="toggleSort('department')"
                 >
                   Paket / Departemen
@@ -423,19 +423,19 @@ function getInitials(name: string) {
                     {{ getInitials(user.name) }}
                   </div>
                   <div>
-                    <button class="font-semibold hover:underline" @click="preview = user">{{ user.name }}</button>
-                    <p class="text-xs text-base-content/50">{{ user.handle }}</p>
+                    <button class="whitespace-nowrap font-semibold hover:underline" @click="preview = user">{{ user.name }}</button>
+                    <p class="text-xs text-theme-muted">{{ user.handle }}</p>
                   </div>
                 </div>
               </td>
-              <td class="text-base-content/75">{{ user.email }}</td>
+              <td class="text-base-content/75"><span class="block max-w-[180px] truncate" :title="user.email">{{ user.email }}</span></td>
               <td>
                 {{ user.role }}
               </td>
               <td>
                 <div>
                   <span class="font-medium text-base-content/85">{{ user.plan }}</span>
-                  <span class="block text-xs text-base-content/50">{{ user.department }}</span>
+                  <span class="block text-xs text-theme-muted">{{ user.department }}</span>
                 </div>
               </td>
               <td>
@@ -445,7 +445,7 @@ function getInitials(name: string) {
               </td>
               <td class="text-right">
                 <div class="inline-flex items-center gap-1">
-                  <button class="btn btn-ghost btn-sm" @click="openUser(user)">Edit</button>
+                  <button class="btn btn-ghost btn-sm" @click="openUser(user)">Ubah</button>
                   <button class="btn btn-ghost btn-sm text-error" @click="deleteSingleUser(user)">Hapus</button>
                 </div>
               </td>
@@ -462,7 +462,7 @@ function getInitials(name: string) {
         >
           <template #actions>
             <button type="button" class="btn btn-primary btn-sm" @click="resetFilters">
-              Reset Filter
+              Atur ulang filter
             </button>
           </template>
         </UiEmptyState>
@@ -525,7 +525,7 @@ function getInitials(name: string) {
     </UiModal>
     <UiModal
       v-model="showAddModal"
-      :title="editing ? 'Edit pengguna' : 'Tambah pengguna'"
+      :title="editing ? 'Ubah pengguna' : 'Tambah pengguna'"
     >
       <form id="user-form" class="space-y-4" @submit.prevent="handleAddUser">
         <div class="form-control">
@@ -541,15 +541,15 @@ function getInitials(name: string) {
             <label class="label-text" for="user-role">Peran</label>
             <select id="user-role" v-model="newUser.role" class="select">
               <option value="Admin">Admin</option>
-              <option value="Maintainer">Maintainer</option>
+              <option value="Pengelola">Pengelola</option>
               <option value="Editor">Editor</option>
-              <option value="Author">Author</option>
-              <option value="Subscriber">Subscriber</option>
+              <option value="Penulis">Penulis</option>
+              <option value="Pelanggan">Pelanggan</option>
             </select>
           </div>
           <div class="form-control">
             <label class="label-text" for="user-department">Departemen</label>
-            <input id="user-department" v-model="newUser.department" type="text" class="input" placeholder="Engineering" />
+            <input id="user-department" v-model="newUser.department" type="text" class="input" placeholder="Teknik" />
           </div>
         </div>
       </form>

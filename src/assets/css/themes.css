@@ -14,7 +14,12 @@
   color-scheme: light;
   --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
-  --bg: #F3F5F8;
+  --font-heading: 'Plus Jakarta Sans', var(--font-sans);
+  --bg: #F4F6FA;
+  --surface-sidebar: var(--surface-1);
+  --surface-card-elevated: var(--surface-card);
+  --highlight-top: none;
+  --shadow-card-hover: 0 6px 20px -8px rgb(15 23 42 / 10%);
   --surface-1: #FFFFFF;
   --surface-2: #FFFFFF;
   --surface-card: #FFFFFF;
@@ -22,36 +27,36 @@
   --surface-input: #FFFFFF;
   --surface-overlay: #FFFFFF;
   --surface-hover: var(--surface-raised);
-  --border: rgba(34, 40, 49, 0.12);
-  --border-strong: rgba(34, 40, 49, 0.22);
+  --border: rgb(15 23 42 / 8%);
+  --border-strong: rgb(15 23 42 / 14%);
   --text: #222831;
   --text-muted: #56606D;
   --text-faint: #66717F;
-  --accent: #222831;
-  --accent-hover: #3A4552;
-  --accent-soft: rgba(34, 40, 49, 0.12);
-  --ring: rgba(34, 40, 49, 0.25);
+  --accent: rgb(var(--p));
+  --accent-hover: rgb(var(--p-hover));
+  --accent-soft: rgb(var(--p) / 10%);
+  --ring: rgb(var(--p) / 24%);
 
   /* Layering scale — single source of truth for floating UI */
   --z-floating: 1000;
   --z-toast: 1010;
   --z-tooltip: 1020;
 
-  --p: 34 40 49;
-  --p-hover: 58 69 82;
-  --pc: 201 222 255;
-  --p-ink: 34 40 49;
+  --p: 59 91 219;
+  --p-hover: 46 71 182;
+  --pc: 255 255 255;
+  --p-ink: 47 73 181;
   --s: 82 101 122;
   --sc: 255 255 255;
   --s-ink: 70 88 107;
-  --a: 34 40 49;
-  --ac: 201 222 255;
-  --a-ink: 34 40 49;
+  --a: var(--p);
+  --ac: var(--pc);
+  --a-ink: var(--p-ink);
   --n: 34 40 49;
   --nc: 201 222 255;
   --n-ink: 34 40 49;
   --b1: 255 255 255;
-  --b2: 243 245 248;
+  --b2: 244 246 250;
   --b3: 225 230 237;
   --bc: 34 40 49;
   --in: 3 105 161;
@@ -68,6 +73,10 @@
   --rounded-badge: 0.5rem;
   --rounded-field: min(var(--rounded-btn), 0.75rem);
   --rounded-panel: min(var(--rounded-box), 0.875rem);
+}
+
+html[data-theme="tinkit"]:not(.dark) {
+  --surface-sidebar: #EEF1F7;
 }
 
 [data-theme="daybreak"] {
@@ -523,7 +532,10 @@
    -------------------------------------------------------------------------- */
 html.dark {
   color-scheme: dark;
-  --border: rgba(255, 255, 255, 0.08);
+  --surface-card-elevated: var(--surface-raised);
+  --highlight-top: inset 0 1px 0 rgb(255 255 255 / 6%);
+  --shadow-card-hover: none;
+  --border: rgb(255 255 255 / 7%);
   --border-strong: rgba(255, 255, 255, 0.14);
   --text: #E8EAF0;
   --text-muted: #B4BECB;
@@ -555,34 +567,30 @@ html.dark {
    3. THE 8 REDESIGNED DARK THEME PRESETS
    -------------------------------------------------------------------------- */
 
-/* PRESET 1: Tinkit Studio (Ink and pale blue on neutral off-black) */
+/* Tinkit Studio */
 html.dark[data-theme="tinkit"],
 html.dark:not([data-theme]) {
-  --bg: #111318;
-  --surface-1: #16191F;
-  --surface-2: #1A1E25;
-  --surface-card: #20252E;
-  --surface-raised: #272D37;
-  --surface-input: #14171D;
-  --accent: #C9DEFF;
-  --accent-hover: #DCE9FF;
-  --accent-soft: rgba(201, 222, 255, 0.15);
-  --ring: rgba(201, 222, 255, 0.3);
+  --bg: #0F1218;
+  --surface-1: #131720;
+  --surface-2: #161B24;
+  --surface-card: #181D27;
+  --surface-raised: #1E2533;
+  --surface-input: #11151D;
+  --accent-soft: rgb(var(--p) / 14%);
+  --ring: rgb(var(--p) / 30%);
 
-  --p: 201 222 255;
-  --p-hover: 220 233 255;
-  --pc: 34 40 49;
-  --p-ink: 201 222 255;
+  --p: 99 132 255;
+  --p-hover: 130 156 255;
+  --pc: 8 14 28;
+  --p-ink: 163 184 255;
   --s: 156 176 205;
   --sc: 34 40 49;
   --s-ink: 156 176 205;
-  --a: 201 222 255;
-  --ac: 34 40 49;
-  --a-ink: 201 222 255;
+  --a-ink: var(--p-ink);
 
-  --b1: 26 30 37;
-  --b2: 17 19 24;
-  --b3: 39 45 55;
+  --b1: 24 29 39;
+  --b2: 15 18 24;
+  --b3: 30 37 51;
   --bc: 242 245 250;
 }
 

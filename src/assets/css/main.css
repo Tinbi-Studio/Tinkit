@@ -29,9 +29,23 @@
 @layer base {
   html {
     font-family: var(--font-sans);
-    font-size: 15px;
     font-variant-numeric: tabular-nums;
-    scroll-behavior: smooth;
+    scroll-padding-top: calc(3.5rem + 17px);
+  }
+
+  body {
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+
+  h1, h2, h3, .card-title {
+    font-family: var(--font-heading);
+    letter-spacing: -0.015em;
+  }
+
+  h2, h3 {
+    font-size: 1rem;
+    font-weight: 600;
   }
 
   :where(a, button, input, select, textarea, [tabindex]):focus-visible {
@@ -67,15 +81,64 @@
   font-size: 0.75rem !important;
 }
 
-[class~="uppercase"] {
-  text-transform: none !important;
-  letter-spacing: normal !important;
+main h1:not(.text-7xl) {
+  font-size: clamp(1.625rem, 2vw, 1.75rem);
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.metric-label {
+  font: 600 0.75rem/1.5 var(--font-sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.metric-value, .metric-hero, .metric-detail {
+  font: 600 1.375rem/1.3 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+
+.metric-hero {
+  font-size: clamp(1.875rem, 2.4vw, 2.125rem);
+  font-weight: 700;
+}
+
+.metric-detail {
+  font-size: 0.75rem;
+  letter-spacing: normal;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(.btn, .nav-item, .filter-option) {
+    transition: transform 120ms ease, background-color 150ms, border-color 150ms, color 150ms;
+  }
+  :is(.btn, .nav-item, .filter-option):active:not(:disabled, [aria-disabled="true"]) {
+    transform: translateY(1px);
+  }
+
+  @keyframes card-enter {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  main .card:not(.card .card) {
+    animation: card-enter 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    animation-delay: calc(var(--card-index, 0) * 60ms);
+  }
+  main .card:nth-of-type(2) { --card-index: 1; }
+  main .card:nth-of-type(3) { --card-index: 2; }
+  main .card:nth-of-type(4) { --card-index: 3; }
+  main .card:nth-of-type(n+5) { --card-index: 4; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    transition-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }

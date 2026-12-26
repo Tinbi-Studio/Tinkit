@@ -1,143 +1,81 @@
 <script setup lang="ts">
-import {
-  CheckCircle2,
-  XCircle,
-  AlertTriangle,
-  Info,
-  X,
-} from 'lucide-vue-next'
+import { Bell, Check, Info, AlertTriangle, AlertCircle, X, type LucideIcon } from 'lucide-vue-next'
 import { useToastStore } from '@/stores/toast'
 import type { ToastVariant } from '@/types/toast'
-import gsap from 'gsap'
 
 const toastStore = useToastStore()
 
-function onToastEnter(el: Element, done: () => void) {
-  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return done()
-  gsap.fromTo(
-    el,
-    {
-      opacity: 0,
-      y: 36,
-      scale: 0.95,
-    },
-    {
-      opacity: 1,
-      y: 0,
-      scale: 1,
-      duration: 0.45,
-      ease: 'power3.out',
-      clearProps: 'transform,opacity',
-      onComplete: done,
-    },
-  )
-}
-
-function onToastLeave(el: Element, done: () => void) {
-  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return done()
-  gsap.to(el, {
-    opacity: 0,
-    y: 20,
-    scale: 0.95,
-    duration: 0.28,
-    ease: 'power2.in',
-    onComplete: done,
-  })
-}
-
-function getIcon(variant: ToastVariant) {
-  switch (variant) {
-    case 'success':
-      return CheckCircle2
-    case 'error':
-      return XCircle
-    case 'warning':
-      return AlertTriangle
-    case 'info':
-    default:
-      return Info
-  }
-}
-
-function getCardClasses(variant: ToastVariant) {
-  switch (variant) {
-    case 'success':
-      return 'border-success/35 bg-base-100 shadow-success/15'
-    case 'error':
-      return 'border-error/35 bg-base-100 shadow-error/15'
-    case 'warning':
-      return 'border-warning/35 bg-base-100 shadow-warning/15'
-    case 'primary':
-      return 'border-primary/35 bg-base-100 shadow-primary/15'
-    case 'info':
-    default:
-      return 'border-info/35 bg-base-100 shadow-info/15'
-  }
-}
-
-function getIconContainerClasses(variant: ToastVariant) {
-  switch (variant) {
-    case 'success':
-      return 'bg-success/15 text-success'
-    case 'error':
-      return 'bg-error/15 text-error'
-    case 'warning':
-      return 'bg-warning/15 text-warning'
-    case 'primary':
-      return 'bg-primary/15 text-primary'
-    case 'info':
-    default:
-      return 'bg-info/15 text-info'
-  }
-}
+const variants = {
+  success: { icon: Check, label: 'Berhasil', color: 'var(--su)' },
+  error: { icon: AlertCircle, label: 'Kesalahan', color: 'var(--er)' },
+  warning: { icon: AlertTriangle, label: 'Peringatan', color: 'var(--wa)' },
+  info: { icon: Info, label: 'Informasi', color: 'var(--in)' },
+  primary: { icon: Bell, label: 'Notifikasi', color: 'var(--p)' },
+} satisfies Record<ToastVariant, { icon: LucideIcon; label: string; color: string }>
 </script>
 
 <template>
   <div
-    class="fixed bottom-5 right-0 sm:right-5 z-[var(--z-toast)] flex flex-col-reverse gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"
-    role="region" aria-live="polite" aria-relevant="additions"
-    aria-label="Notifikasi Toast"
+    class="toast-stack pointer-events-none fixed inset-x-0 z-[var(--z-toast)] mx-auto w-full max-w-sm px-3 sm:left-auto sm:right-5 sm:px-0"
+    role="region" aria-live="polite" aria-relevant="additions" aria-label="Notifikasi"
   >
-    <TransitionGroup
-      :css="false"
-      @enter="onToastEnter"
-      @leave="onToastLeave"
-    >
-      <div
-        v-for="toast in toastStore.toasts"
-        :key="toast.id"
-        class="pointer-events-auto flex items-start gap-3 rounded-box border p-3.5 shadow-lg transition-colors"
-        :class="getCardClasses(toast.variant)"
-      >
-        <div
-          v-if="toast.variant !== 'primary' && toast.variant !== 'info'"
-          class="flex h-8 w-8 shrink-0 items-center justify-center rounded-btn mt-0.5"
-          :class="getIconContainerClasses(toast.variant)"
-        >
-          <component aria-hidden="true" :is="getIcon(toast.variant)" class="h-4 w-4" />
+    <TransitionGroup name="toast" tag="div" class="flex shrink-0 flex-col gap-2">
+      <div v-for="toast in toastStore.toasts" :key="toast.id"
+        class="toast pointer-events-auto flex items-start gap-3 rounded-panel py-3 pl-4 pr-2"
+        :style="{ '--tone': 'rgb(' + variants[toast.variant].color + ')' }">
+        <span class="toast-icon mt-0.5 grid size-7 shrink-0 place-items-center rounded-full">
+          <component :is="variants[toast.variant].icon" aria-hidden="true" :size="17" :stroke-width="2.3" />
+          <span class="sr-only">{{ variants[toast.variant].label }}</span>
+        </span>
+        <div class="min-w-0 flex-1 self-center py-1 [overflow-wrap:anywhere]">
+          <p class="toast-title text-sm font-semibold leading-5">{{ toast.title }}</p>
+          <p v-if="toast.message" class="mt-0.5 text-[13px] leading-5 text-white/80">{{ toast.message }}</p>
         </div>
-
-        <div class="flex-1 min-w-0 pr-1">
-          <h5 class="text-xs font-bold text-base-content leading-snug">
-            {{ toast.title }}
-          </h5>
-          <p
-            v-if="toast.message"
-            class="text-xs text-base-content/70 mt-0.5 leading-relaxed break-words"
-          >
-            {{ toast.message }}
-          </p>
-        </div>
-
-        <button
-          type="button"
-          class="btn btn-ghost btn-xs btn-circle text-base-content/50 hover:text-base-content shrink-0"
-          aria-label="Tutup notifikasi"
-          @click="toastStore.remove(toast.id)"
-        >
-          <X class="h-3.5 w-3.5" />
+        <button type="button" aria-label="Tutup notifikasi"
+          class="grid size-8 shrink-0 place-items-center rounded-field text-white/75 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-white active:bg-white/15"
+          @click="toastStore.remove(toast.id)">
+          <X :size="16" aria-hidden="true" />
         </button>
       </div>
     </TransitionGroup>
   </div>
 </template>
+
+<style scoped>
+.toast-stack {
+  bottom: max(1.25rem, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column-reverse;
+  max-height: 55dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.toast {
+  --base: #202938;
+  --signal: color-mix(in srgb, var(--tone) 40%, white);
+  background: color-mix(in srgb, var(--base) 91%, var(--tone));
+  color: white;
+}
+html.dark .toast {
+  --base: color-mix(in srgb, var(--surface-raised) 88%, white);
+  --signal: color-mix(in srgb, var(--tone) 72%, white);
+}
+.toast-title { font-family: var(--font-heading); }
+.toast-icon {
+  background: var(--signal);
+  color: #111827;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .toast-enter-active, .toast-move {
+    transition: opacity 180ms, transform 250ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .toast-leave-active {
+    pointer-events: none;
+    transition: opacity 140ms, transform 140ms;
+  }
+  .toast-enter-from, .toast-leave-to {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+</style>

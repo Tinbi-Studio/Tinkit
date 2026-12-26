@@ -41,7 +41,10 @@ import type { TableColumn } from '@/types/table'
 import { exportToPDF } from '@/utils/exportData'
 import { useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
-import { useOrderStore, type Order, type OrderLine, type OrderStatus, type PaymentStatus } from '@/stores/orders'
+import {
+  useOrderStore, channelLabels, paymentLabels, paidRevenueFor,
+  type Order, type OrderLine, type OrderStatus, type PaymentStatus,
+} from '@/stores/orders'
 
 const toast = useToast()
 const { orders } = storeToRefs(useOrderStore())
@@ -57,7 +60,7 @@ const statusTabs: Array<{ id: 'ALL' | OrderStatus; label: string }> = [
   { id: 'Processing', label: 'Diproses' },
   { id: 'Shipped', label: 'Dikirim' },
   { id: 'Completed', label: 'Selesai' },
-  { id: 'Refunded', label: 'Refund' },
+  { id: 'Refunded', label: 'Dikembalikan' },
   { id: 'Cancelled', label: 'Dibatalkan' },
 ]
 
@@ -69,9 +72,7 @@ function statusCount(status: 'ALL' | OrderStatus): number {
 
 const channelOptions = [
   { label: 'Semua Kanal', value: 'ALL' },
-  { label: 'Website', value: 'Website' },
-  { label: 'Marketplace', value: 'Marketplace' },
-  { label: 'Retail', value: 'Retail' },
+  ...Object.entries(channelLabels).map(([value, label]) => ({ label, value })),
 ]
 
 const dateError = computed(() => Boolean(dateFrom.value && dateTo.value && dateFrom.value > dateTo.value))
@@ -87,11 +88,7 @@ const filteredOrders = computed(() => {
   })
 })
 
-const paidRevenue = computed(() =>
-  orders.value
-    .filter((order) => order.payment === 'Paid')
-    .reduce((total, order) => total + order.total - (order.refundAmount ?? 0), 0),
-)
+const paidRevenue = computed(() => paidRevenueFor(orders.value))
 const processingCount = computed(() => orders.value.filter((order) => order.status === 'Processing').length)
 const shippedCount = computed(() => orders.value.filter((order) => order.status === 'Shipped').length)
 const refundedTotal = computed(() =>
@@ -134,22 +131,22 @@ function paymentBadge(payment: string): BadgeVariant {
 }
 
 const columns: TableColumn<Order>[] = [
-  { key: 'id', label: 'Invoice', sortable: true, width: '150px' },
-  { key: 'customer', label: 'Pelanggan', width: '240px' },
-  { key: 'channel', label: 'Kanal', align: 'center' },
+  { key: 'id', label: 'Faktur', sortable: true },
+  { key: 'customer', label: 'Pelanggan' },
+  { key: 'channel', label: 'Kanal' },
   { key: 'total', label: 'Total', sortable: true, align: 'right' },
-  { key: 'fulfillment', label: 'Fulfillment', width: '150px' },
-  { key: 'payment', label: 'Pembayaran', align: 'center' },
-  { key: 'status', label: 'Status', align: 'center' },
+  { key: 'fulfillment', label: 'Pengiriman', width: '150px' },
+  { key: 'payment', label: 'Pembayaran' },
+  { key: 'status', label: 'Status' },
   { key: 'actions', label: 'Aksi', align: 'right', width: '80px' },
 ]
 
 function rowActions(order: Order): DropdownItem[] {
   return [
-    { label: 'Lihat invoice', value: 'view', icon: Eye },
+    { label: 'Lihat faktur', value: 'view', icon: Eye },
     { label: 'Kirim pesanan', value: 'ship', icon: Send, disabled: order.status !== 'Processing' || order.payment !== 'Paid' },
     { divider: true },
-    { label: 'Refund pesanan', value: 'refund', icon: Undo2, disabled: order.payment !== 'Paid' },
+    { label: 'Kembalikan dana', value: 'refund', icon: Undo2, disabled: order.payment !== 'Paid' },
     { label: 'Batalkan', value: 'cancel', icon: XCircle, danger: true, disabled: order.status === 'Completed' || order.status === 'Cancelled' },
   ]
 }
@@ -176,7 +173,7 @@ const detailTimeline = computed<TimelineItem[]>(() => {
   if (order.status === 'Cancelled' || order.status === 'Refunded') {
     return [{
       id: 'closed',
-      title: order.status === 'Cancelled' ? 'Pesanan dibatalkan' : 'Refund diproses',
+      title: order.status === 'Cancelled' ? 'Pesanan dibatalkan' : 'Pengembalian dana diproses',
       description: order.tracking,
       variant: 'neutral',
       time: formatDate(order.date),
@@ -186,10 +183,10 @@ const detailTimeline = computed<TimelineItem[]>(() => {
     {
       id: 'paid',
       title: order.payment === 'Paid' ? 'Pembayaran diterima' : 'Menunggu pembayaran',
-      description: `${order.payment === 'Paid' ? 'Dana masuk' : 'Instruksi pembayaran dikirim'} via ${order.channel}`,
+      description: `${order.payment === 'Paid' ? 'Dana masuk' : 'Instruksi pembayaran dikirim'} melalui ${channelLabels[order.channel]}`,
       time: formatDate(order.date) + ', 09:12',
       variant: order.payment === 'Paid' ? 'success' : 'warning',
-      badge: order.payment,
+      badge: paymentLabels[order.payment],
       icon: CircleDollarSign,
     },
     {
@@ -198,16 +195,16 @@ const detailTimeline = computed<TimelineItem[]>(() => {
       description: order.tracking,
       time: formatDate(order.date) + ', 11:40',
       variant: 'primary',
-      badge: `${order.items} item`,
+      badge: `${order.items} barang`,
       icon: Boxes,
     },
     {
       id: 'shipped',
-      title: order.status === 'Processing' ? 'Menunggu pickup kurir' : 'Paket dikirim',
+      title: order.status === 'Processing' ? 'Menunggu penjemputan kurir' : 'Paket dikirim',
       description: order.fulfillment > 40 ? order.tracking : 'Kurir belum ditugaskan',
       time: order.status === 'Processing' ? '—' : formatDate(order.date) + ', 15:20',
       variant: order.status === 'Processing' ? 'neutral' : 'info',
-      badge: order.status === 'Processing' ? 'Pending' : 'In Transit',
+      badge: order.status === 'Processing' ? 'Menunggu' : 'Dikirim',
       icon: Truck,
     },
     {
@@ -216,7 +213,7 @@ const detailTimeline = computed<TimelineItem[]>(() => {
       description: order.status === 'Completed' ? 'Pelanggan mengonfirmasi paket diterima dengan baik.' : 'Konfirmasi otomatis setelah 7 hari.',
       time: order.status === 'Completed' ? formatDate(order.date) + ', 18:02' : '—',
       variant: order.status === 'Completed' ? 'success' : 'neutral',
-      badge: order.status === 'Completed' ? 'Completed' : 'Open',
+      badge: order.status === 'Completed' ? 'Selesai' : 'Menunggu',
       icon: PackageCheck,
     },
   ]
@@ -224,7 +221,7 @@ const detailTimeline = computed<TimelineItem[]>(() => {
 
 const lineColumns: TableColumn<OrderLine>[] = [
   { key: 'name', label: 'Produk' },
-  { key: 'qty', label: 'Qty', align: 'center', width: '70px' },
+  { key: 'qty', label: 'Jumlah', align: 'right', width: '70px' },
   { key: 'price', label: 'Harga', align: 'right' },
   { key: 'subtotal', label: 'Subtotal', align: 'right' },
 ]
@@ -243,8 +240,8 @@ const orderSubtotal = computed(() => lineItems.value.reduce((total, line) => tot
 function shipOrder(order: Order) {
   order.status = 'Shipped'
   order.fulfillment = Math.max(order.fulfillment, 80)
-  order.tracking = 'Resi dibuat · menunggu pickup kurir'
-  toast.success('Pesanan Dikirim', `Invoice ${order.id} telah diserahkan ke kurir.`)
+  order.tracking = 'Resi dibuat · menunggu penjemputan kurir'
+  toast.success('Pesanan Dikirim', `Faktur ${order.id} telah diserahkan ke kurir.`)
 }
 
 function shipSelected() {
@@ -258,17 +255,17 @@ function cancelOrder(order: Order) {
   order.status = 'Cancelled'
   order.fulfillment = 0
   order.tracking = 'Pesanan dibatalkan'
-  toast.warning('Pesanan Dibatalkan', `Invoice ${order.id} dibatalkan dan stok dikembalikan.`)
+  toast.warning('Pesanan Dibatalkan', `Faktur ${order.id} dibatalkan dan stok dikembalikan.`)
 }
 
 function printInvoice() {
   const order = selectedOrder.value
   if (!order) return
   const opened = exportToPDF(lineColumns, lineItems.value, {
-    title: 'Invoice ' + order.id,
+    title: 'Faktur ' + order.id,
     subtitle: [order.customer, formatDate(order.date), order.payment, formatIDR(order.total)].join(' · '),
   })
-  if (!opened) toast.error('Izinkan pop-up untuk mencetak invoice.')
+  if (!opened) toast.error('Izinkan jendela baru untuk mencetak faktur.')
 }
 
 const showRefundModal = ref(false)
@@ -278,7 +275,7 @@ const refundForm = ref({
   amount: 0 as number | null,
   reason: 'DAMAGED',
   restock: true,
-  note: '<p>Barang diterima dalam kondisi rusak. Refund penuh disetujui tim QC.</p>',
+  note: '<p>Barang diterima dalam kondisi rusak. Pengembalian dana penuh disetujui tim QC.</p>',
 })
 
 const reasonOptions = [
@@ -325,7 +322,7 @@ function openRefund(order: Order) {
     amount: order.total - (order.refundAmount ?? 0),
     reason: 'DAMAGED',
     restock: true,
-    note: '<p>Barang diterima dalam kondisi rusak. Refund penuh disetujui tim QC.</p>',
+    note: '<p>Barang diterima dalam kondisi rusak. Pengembalian dana penuh disetujui tim QC.</p>',
   }
   refundMethod.value = 'original'
   showRefundModal.value = true
@@ -343,9 +340,9 @@ function submitRefund() {
     order.status = 'Refunded'
     order.payment = 'Refunded'
   }
-  order.tracking = `Refund ${formatIDR(refundForm.value.amount)} diproses`
+  order.tracking = `Pengembalian dana ${formatIDR(refundForm.value.amount)} diproses`
   showRefundModal.value = false
-  toast.success('Refund Diproses', `${formatIDR(refundForm.value.amount)} untuk ${order.id} sedang diproses.`)
+  toast.success('Pengembalian dana diproses', `${formatIDR(refundForm.value.amount)} untuk ${order.id} sedang diproses.`)
 }
 
 function handleBulkDelete(rows: Order[]) {
@@ -361,23 +358,23 @@ function handleBulkDelete(rows: Order[]) {
     <!-- Header -->
     <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div>
-        <h1 class="text-2xl font-semibold tracking-tight">Pesanan dan invoice</h1>
+        <h1>Pesanan dan faktur</h1>
         <p class="mt-0.5 text-sm text-[var(--text-muted)]">
           Data contoh Oktober 2026. Perubahan berlaku selama halaman belum dimuat ulang.
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-2.5">
-        <UiButton size="sm" @click="channelFilter = 'ALL'; activeStatus = 'ALL'; resetDateRange()">Reset filter</UiButton>
+        <UiButton size="sm" @click="channelFilter = 'ALL'; activeStatus = 'ALL'; resetDateRange()">Atur ulang filter</UiButton>
         <UiButton variant="primary" size="sm" :disabled="!orders.length" @click="openDetail(orders[0])">
-          Invoice Terbaru
+          Faktur terbaru
         </UiButton>
       </div>
     </div>
 
-    <dl class="card card-bordered grid grid-cols-2 gap-4 p-4 sm:p-5 xl:grid-cols-4">
-      <div v-for="(value, label) in { Terbayar: formatIDR(paidRevenue), Diproses: processingCount, Dikirim: shippedCount, Refund: formatIDR(refundedTotal) }" :key="label">
-        <dt class="text-sm text-[var(--text-muted)]">{{ label }}</dt>
-        <dd class="mt-1 text-base font-semibold sm:text-xl">{{ value }}</dd>
+    <dl class="card card-bordered grid grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-4 p-4 sm:p-5">
+      <div v-for="(value, label) in { Terbayar: formatIDR(paidRevenue), Diproses: processingCount, Dikirim: shippedCount, Pengembalian: formatIDR(refundedTotal) }" :key="label">
+        <dt class="metric-label">{{ label }}</dt>
+        <dd class="metric-value mt-1">{{ value }}</dd>
       </div>
     </dl>
 
@@ -388,7 +385,7 @@ function handleBulkDelete(rows: Order[]) {
             v-for="tab in statusTabs"
             :key="tab.id"
             type="button"
-            class="inline-flex items-center gap-1.5 rounded-btn border px-3 py-1.5 text-xs font-semibold transition-all"
+            class="filter-option inline-flex items-center gap-1.5 rounded-btn border px-3 py-1.5 text-xs font-semibold"
             :class="
               activeStatus === tab.id
                 ? 'border-primary bg-primary text-primary-content shadow-none'
@@ -422,16 +419,17 @@ function handleBulkDelete(rows: Order[]) {
     <!-- Orders Table -->
     <UiDataTable
       v-if="!dateError"
+      class="orders-table"
       :columns="columns"
       :items="filteredOrders"
       :initial-page-size="5"
       :page-size-options="[5, 10, 25]"
-      export-title="Tinkit Orders & Invoices Report"
+      export-title="Laporan pesanan dan faktur Tinkit"
       @bulk-delete="handleBulkDelete"
     >
       <template #cell-id="{ item }">
         <div>
-          <button class="whitespace-nowrap text-sm font-semibold hover:underline" @click="openDetail(item)">{{ item.id }}</button>
+          <button class="metric-detail whitespace-nowrap hover:underline" @click="openDetail(item)">{{ item.id }}</button>
           <p class="whitespace-nowrap text-xs text-[var(--text-muted)]">{{ formatDate(item.date) }}</p>
         </div>
       </template>
@@ -440,14 +438,15 @@ function handleBulkDelete(rows: Order[]) {
         <div class="flex items-center gap-2.5">
           <UiAvatar :name="item.customer" variant="primary" size="sm" />
           <div class="min-w-0">
-            <p class="truncate text-sm font-semibold text-base-content">{{ item.customer }}</p>
-            <p class="truncate text-xs text-[var(--text-muted)]">{{ item.email }}</p>
+            <p class="whitespace-nowrap text-sm font-semibold text-base-content">{{ item.customer }}</p>
+            <p class="max-w-[180px] truncate text-xs text-theme-muted" :title="item.email">{{ item.email }}</p>
           </div>
         </div>
       </template>
 
+      <template #cell-channel="{ item }">{{ channelLabels[item.channel] }}</template>
       <template #cell-total="{ value }">
-        <span class="whitespace-nowrap text-sm font-semibold">{{ formatIDR(Number(value)) }}</span>
+        <span class="whitespace-nowrap font-mono text-[13px] font-medium">{{ formatIDR(Number(value)) }}</span>
       </template>
 
       <template #cell-fulfillment="{ item }">
@@ -457,12 +456,12 @@ function handleBulkDelete(rows: Order[]) {
             :variant="item.fulfillment >= 100 ? 'success' : item.fulfillment >= 60 ? 'info' : 'warning'"
             size="xs"
           />
-          <p class="truncate text-xs text-[var(--text-muted)]" :title="item.tracking">{{ item.tracking }}</p>
+          <p class="max-w-32 truncate text-xs text-theme-muted" :title="item.tracking">{{ item.tracking }}</p>
         </div>
       </template>
 
-      <template #cell-payment="{ value }">
-        {{ value === 'Paid' ? 'Lunas' : value === 'Refunded' ? 'Dikembalikan' : 'Menunggu' }}
+      <template #cell-payment="{ item }">
+        {{ paymentLabels[item.payment] }}
       </template>
 
       <template #cell-status="{ value }">
@@ -499,7 +498,7 @@ function handleBulkDelete(rows: Order[]) {
     </UiEmptyState>
 
     <!-- Order Detail Modal -->
-    <UiModal v-model="showDetail" :title="`Invoice ${selectedOrder?.id ?? ''}`" subtitle="Rincian pesanan, pengiriman, dan status pembayaran." max-width="xl">
+    <UiModal v-model="showDetail" :title="`Faktur ${selectedOrder?.id ?? ''}`" subtitle="Rincian pesanan, pengiriman, dan status pembayaran." max-width="xl">
       <div v-if="selectedOrder" class="space-y-5">
         <UiAlert
           v-if="selectedOrder.payment === 'Pending'"
@@ -515,11 +514,11 @@ function handleBulkDelete(rows: Order[]) {
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div class="rounded-box border border-base-300 bg-base-200/35 p-3.5">
             <p class="text-[11px] font-semibold text-base-content/45">Status</p>
-            <UiBadge :variant="statusBadge(selectedOrder.status)" soft dot class="mt-1.5">{{ selectedOrder.status }}</UiBadge>
+            <UiBadge :variant="statusBadge(selectedOrder.status)" soft dot class="mt-1.5">{{ statusTabs.find(tab => tab.id === selectedOrder?.status)?.label }}</UiBadge>
           </div>
           <div class="rounded-box border border-base-300 bg-base-200/35 p-3.5">
             <p class="text-[11px] font-semibold text-base-content/45">Pembayaran</p>
-            <UiBadge :variant="paymentBadge(selectedOrder.payment)" soft class="mt-1.5">{{ selectedOrder.payment }}</UiBadge>
+            <UiBadge :variant="paymentBadge(selectedOrder.payment)" soft class="mt-1.5">{{ paymentLabels[selectedOrder.payment] }}</UiBadge>
           </div>
           <div class="rounded-box border border-base-300 bg-base-200/35 p-3.5">
             <p class="text-[11px] font-semibold text-base-content/45">Total</p>
@@ -527,7 +526,7 @@ function handleBulkDelete(rows: Order[]) {
           </div>
         </div>
 
-        <UiProgress :value="selectedOrder.fulfillment" label="Progres Fulfillment" show-value :variant="selectedOrder.fulfillment >= 100 ? 'success' : 'primary'" />
+        <UiProgress :value="selectedOrder.fulfillment" label="Progres pengiriman" show-value :variant="selectedOrder.fulfillment >= 100 ? 'success' : 'primary'" />
 
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div class="rounded-box border border-base-300 p-4">
@@ -549,13 +548,13 @@ function handleBulkDelete(rows: Order[]) {
             </div>
             <p class="text-sm font-semibold text-base-content">{{ selectedOrder.tracking }}</p>
             <p class="mt-1 text-xs text-base-content/65">
-              Kanal: {{ selectedOrder.channel }} · {{ selectedOrder.items }} item
+              Kanal: {{ channelLabels[selectedOrder.channel] }} · {{ selectedOrder.items }} barang
             </p>
           </div>
         </div>
 
         <div>
-          <h5 class="card-title mb-2">Item Pesanan</h5>
+          <h5 class="card-title mb-2">Rincian pesanan</h5>
           <UiTable :columns="lineColumns" :items="lineItems" compact>
             <template #cell-name="{ item }">
               <span class="text-sm font-medium text-base-content">{{ item.name }}</span>
@@ -585,7 +584,7 @@ function handleBulkDelete(rows: Order[]) {
 
       <template #footer="{ close }">
         <UiButton variant="ghost" size="sm" @click="close">Tutup</UiButton>
-        <UiButton variant="info" soft size="sm" :icon="Printer" @click="printInvoice">Cetak Invoice</UiButton>
+        <UiButton variant="info" soft size="sm" :icon="Printer" @click="printInvoice">Cetak Faktur</UiButton>
         <UiButton
           v-if="selectedOrder?.status === 'Processing' && selectedOrder.payment === 'Paid'"
           variant="primary"
@@ -599,18 +598,18 @@ function handleBulkDelete(rows: Order[]) {
     </UiModal>
 
     <!-- Refund Modal -->
-    <UiModal v-model="showRefundModal" title="Proses Refund" subtitle="Tinjau nominal, alasan, dan metode pengembalian dana." max-width="xl">
+    <UiModal v-model="showRefundModal" title="Pengembalian dana" subtitle="Tinjau nominal, alasan, dan metode pengembalian dana." max-width="xl">
       <div v-if="refundOrder" class="space-y-5">
         <UiAlert variant="warning" title="Konfirmasi Sebelum Memproses">
           <p>
-            Refund untuk <strong>{{ refundOrder.id }}</strong> ({{ refundOrder.customer }}) tidak dapat dibatalkan setelah diproses.
+            Pengembalian dana untuk <strong>{{ refundOrder.id }}</strong> ({{ refundOrder.customer }}) tidak dapat dibatalkan setelah diproses.
             Nilai transaksi asli {{ formatIDR(refundOrder.total) }}.
           </p>
         </UiAlert>
 
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <UiInputCurrency v-model="refundForm.amount" label="Nominal Refund" currency="IDR" :max="refundOrder.total - (refundOrder.refundAmount ?? 0)" />
-          <UiSelect v-model="refundForm.reason" :options="reasonOptions" label="Alasan Refund" />
+          <UiInputCurrency v-model="refundForm.amount" label="Nominal pengembalian" currency="IDR" :max="refundOrder.total - (refundOrder.refundAmount ?? 0)" />
+          <UiSelect v-model="refundForm.reason" :options="reasonOptions" label="Alasan pengembalian" />
         </div>
 
         <div>
@@ -630,8 +629,14 @@ function handleBulkDelete(rows: Order[]) {
 
       <template #footer="{ close }">
         <UiButton variant="ghost" size="sm" @click="close">Batalkan</UiButton>
-        <UiButton variant="error" size="sm" :icon="Undo2" @click="submitRefund">Proses Refund</UiButton>
+        <UiButton variant="error" size="sm" :icon="Undo2" @click="submitRefund">Kembalikan dana</UiButton>
       </template>
     </UiModal>
   </div>
 </template>
+
+<style scoped>
+@media (max-width: 1410px) {
+  .orders-table :deep(.table :is(th, td)) { padding-inline: 0.5rem; }
+}
+</style>

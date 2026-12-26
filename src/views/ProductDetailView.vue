@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { sanitizeRichText } from '@/utils/richText'
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useToast } from '@/stores/toast'
 import {
@@ -18,6 +18,7 @@ import {
   Package,
   CheckCircle2,
   MessageSquare,
+  Send,
   History,
   Pencil,
   Link2,
@@ -47,7 +48,7 @@ import UiProgress from '@/components/ui/UiProgress.vue'
 import UiTable from '@/components/ui/UiTable.vue'
 import UiCodeBlock from '@/components/ui/UiCodeBlock.vue'
 import UiVideoPlayer from '@/components/ui/UiVideoPlayer.vue'
-import UiChatMessage, { type MessageAuthor } from '@/components/ui/UiChatMessage.vue'
+import UiChatMessage, { type MessageAuthor, type UiChatMessageProps } from '@/components/ui/UiChatMessage.vue'
 import UiFileUpload, { type UploadedFileItem } from '@/components/ui/UiFileUpload.vue'
 import UiEmptyState from '@/components/ui/UiEmptyState.vue'
 import UiSelect from '@/components/ui/UiSelect.vue'
@@ -80,13 +81,13 @@ const discountedPrice = computed(() =>
 )
 const savings = computed(() => product.value.price - discountedPrice.value)
 
-const tabs: TabItem[] = [
+const tabs = computed<TabItem[]>(() => [
   { id: 'overview', label: 'Overview', icon: Info },
   { id: 'reviews', label: 'Reviews', icon: Star, badge: product.value.reviews, badgeVariant: 'warning' },
-  { id: 'qa', label: 'Tanya Jawab', icon: MessageSquare, badge: 6, badgeVariant: 'info' },
+  { id: 'qa', label: 'Tanya Jawab', icon: MessageSquare, badge: qaMessages.value.length, badgeVariant: 'info' },
   { id: 'files', label: 'Dokumen', icon: FileText },
   { id: 'activity', label: 'Aktivitas', icon: History },
-]
+])
 
 const slides = computed(() =>
   product.value.gallery.map((image, index) => ({
@@ -217,40 +218,60 @@ const filteredReviews = computed(() => {
 const seller: MessageAuthor = { name: 'Tinkit Official Store', status: 'online' }
 const buyer: MessageAuthor = { name: 'Fajar Nugroho', status: 'away' }
 
-const qaMessages = [
+const sampleMessages: (UiChatMessageProps & { id: number })[] = [
   {
     id: 1,
-    role: 'user' as const,
+    role: 'user',
     author: buyer,
     content: 'Apakah headphone ini mendukung multipoint untuk dua laptop sekaligus?',
     timestamp: '10:24',
-    status: 'read' as const,
+    status: 'read',
   },
   {
     id: 2,
-    role: 'assistant' as const,
+    role: 'assistant',
     author: seller,
     content: 'Halo Fajar! Betul, Aurora Pro mendukung multipoint hingga 2 perangkat aktif bersamaan dengan Bluetooth 5.3.',
     timestamp: '10:31',
-    status: 'read' as const,
   },
   {
     id: 3,
-    role: 'user' as const,
+    role: 'user',
     author: buyer,
     content: 'Kalau garansinya bagaimana?',
     timestamp: '10:33',
-    status: 'read' as const,
+    status: 'read',
   },
   {
     id: 4,
-    role: 'assistant' as const,
+    role: 'assistant',
     author: seller,
     content: 'Garansi resmi distributor 24 bulan untuk kerusakan pabrikan, termasuk unit replacement jika tidak bisa diperbaiki.',
     timestamp: '10:35',
-    status: 'delivered' as const,
   },
 ]
+
+const question = ref('')
+const questionForm = ref<HTMLFormElement | null>(null)
+const qaMessages = ref([...sampleMessages])
+watch(() => product.value.id, () => {
+  question.value = ''
+  qaMessages.value = [...sampleMessages]
+})
+
+function addQuestion() {
+  const content = question.value.trim()
+  if (!content) return
+  qaMessages.value.push({
+    id: qaMessages.value.length + 1,
+    role: 'user',
+    author: { name: 'Anda' },
+    timestamp: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
+    content,
+  })
+  question.value = ''
+  nextTick(() => questionForm.value?.scrollIntoView({ block: 'nearest' }))
+}
 
 const productFiles = ref<UploadedFileItem[]>([
   {
@@ -356,8 +377,8 @@ const documentRows = [
 
 function addToCart() {
   toast.success(
-    'Ditambahkan ke Keranjang',
-    `${quantity.value}x ${product.value.name} (${activeColor.value.label}) — ${formatIDR(colorPrice.value * quantity.value)}`,
+    'Produk masuk keranjang',
+    `${quantity.value} × ${product.value.name} (${activeColor.value.label}) · ${formatIDR(colorPrice.value * quantity.value)}`,
   )
 }
 
@@ -635,15 +656,12 @@ function savePricing() {
           <!-- Q&A -->
           <template #qa>
             <div class="space-y-5">
-              <div class="flex items-center justify-between">
-                <div>
-                  <h5 class="card-title">Tanya Jawab Pembeli</h5>
-                  <p class="card-subtitle mt-0.5">Pertanyaan publik yang dijawab oleh tim toko.</p>
-                </div>
-                <UiBadge variant="info" soft dot>Respon &lt; 5 menit</UiBadge>
+              <div>
+                <h2>Tanya jawab pembeli</h2>
+                <p class="card-subtitle mt-1">Percakapan contoh. Pertanyaan baru hanya tampil di halaman ini.</p>
               </div>
 
-              <div class="space-y-4 rounded-box border border-base-300 bg-base-200/30 p-4">
+              <div class="space-y-5" role="log" aria-label="Tanya jawab pembeli">
                 <UiChatMessage
                   v-for="message in qaMessages"
                   :key="message.id"
@@ -652,15 +670,16 @@ function savePricing() {
                   :content="message.content"
                   :timestamp="message.timestamp"
                   :status="message.status"
-                  align="left"
                 />
               </div>
 
-              <div class="flex items-start gap-2.5 rounded-box border border-base-300 bg-base-100 p-3">
-                <UiAvatar :name="seller.name" variant="primary" size="sm" />
-                <input class="input input-sm flex-1" placeholder="Tulis pertanyaan untuk penjual..." />
-                <UiButton variant="primary" size="sm">Kirim</UiButton>
-              </div>
+              <form ref="questionForm" class="chat-composer scroll-mb-5" @submit.prevent="addQuestion">
+                <input v-model="question" aria-label="Pertanyaan untuk penjual" placeholder="Tulis pertanyaan…" maxlength="2000" />
+                <UiButton variant="primary" size="sm" type="submit" :disabled="!question.trim()" :icon="Send"
+                  class="min-h-9 shrink-0 border-0 shadow-none" title="Kirim pertanyaan">
+                  <span class="hidden sm:inline">Kirim</span>
+                </UiButton>
+              </form>
             </div>
           </template>
 

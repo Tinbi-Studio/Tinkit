@@ -15,6 +15,7 @@ export interface UiAvatarProps {
   status?: AvatarStatus
   variant?: ColorVariant
   bordered?: boolean
+  flat?: boolean
 }
 
 const props = withDefaults(defineProps<UiAvatarProps>(), {
@@ -26,6 +27,7 @@ const props = withDefaults(defineProps<UiAvatarProps>(), {
   status: undefined,
   variant: 'primary',
   bordered: false,
+  flat: false,
 })
 
 const imageError = ref(false)
@@ -115,7 +117,8 @@ const statusDotClasses = computed(() => {
     away: 'bg-warning',
   }
   return [
-    'absolute bottom-0 right-0 rounded-full border-base-100 shadow-xs ring-1 ring-black/5',
+    'absolute bottom-0 right-0 rounded-full border-base-100',
+    props.flat ? '' : 'shadow-xs ring-1 ring-black/5',
     sizeClasses.value.statusDot,
     statusColor[props.status],
   ]
@@ -132,6 +135,7 @@ const statusDotClasses = computed(() => {
         shapeClasses,
         bordered ? 'ring-2 ring-primary/40 ring-offset-2 ring-offset-base-100' : '',
         src && !imageError ? 'bg-base-300' : variantFallbackClasses,
+        flat ? 'border-0' : '',
       ]"
     >
       <!-- Image when available and loaded -->

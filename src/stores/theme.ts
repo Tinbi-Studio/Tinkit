@@ -14,21 +14,21 @@ export const THEME_PRESETS: ThemePreset[] = [
   {
     id: 'tinkit',
     name: 'Tinkit Studio',
-    tagline: 'Neutral ink dengan aksen pale blue yang tenang dan nyaman',
+    tagline: 'Abu-abu kebiruan dengan aksen biru tegas',
     mode: 'dark',
     preview: {
-      bg: '#111318',
-      card: '#20252E',
-      primary: '#C9DEFF',
+      bg: '#0F1218',
+      card: '#181D27',
+      primary: '#6384FF',
       secondary: '#9CB0CD',
-      accent: '#C9DEFF',
+      accent: '#6384FF',
     },
     lightPreview: {
-      bg: '#F3F5F8',
+      bg: '#F4F6FA',
       card: '#FFFFFF',
-      primary: '#222831',
+      primary: '#3B5BDB',
       secondary: '#52657A',
-      accent: '#222831',
+      accent: '#3B5BDB',
     },
   },
   {
@@ -194,11 +194,11 @@ export const THEME_PRESETS: ThemePreset[] = [
 ]
 
 const RADIUS_MAP: Record<RadiusScale, { box: string; btn: string; badge: string; label: string }> = {
-  none: { box: '0rem', btn: '0rem', badge: '0.25rem', label: 'Sharp (0px)' },
-  sm: { box: '0.375rem', btn: '0.25rem', badge: '0.375rem', label: 'Small' },
-  md: { box: '0.625rem', btn: '0.5rem', badge: '0.5rem', label: 'Medium (Default)' },
-  lg: { box: '1rem', btn: '0.625rem', badge: '0.625rem', label: 'Large' },
-  full: { box: '1.5rem', btn: '9999px', badge: '9999px', label: 'Pill / Full' },
+  none: { box: '0rem', btn: '0rem', badge: '0.25rem', label: 'Siku-siku' },
+  sm: { box: '0.375rem', btn: '0.25rem', badge: '0.375rem', label: 'Kecil' },
+  md: { box: '0.625rem', btn: '0.5rem', badge: '0.5rem', label: 'Sedang' },
+  lg: { box: '1rem', btn: '0.625rem', badge: '0.625rem', label: 'Besar' },
+  full: { box: '1.5rem', btn: '9999px', badge: '9999px', label: 'Penuh' },
 }
 
 export const FONT_FAMILY_OPTIONS: Record<FontFamilyId, { label: string; stack: string }> = {
@@ -384,7 +384,8 @@ const CUSTOM_VARS = [
 ] as const
 
 const EXPORT_VARS = [
-  '--font-sans', '--font-mono',
+  '--font-sans', '--font-heading', '--font-mono',
+  '--surface-sidebar', '--surface-card-elevated', '--highlight-top', '--shadow-card-hover',
   '--bg', '--surface-1', '--surface-2', '--surface-card', '--surface-raised',
   '--surface-input', '--surface-overlay', '--border', '--border-strong',
   '--text', '--text-muted', '--text-faint',
@@ -425,9 +426,9 @@ export const useThemeStore = defineStore('tinkit-theme', () => {
 
   const customColors = ref<CustomColorOverrides>({
     enabled: false,
-    primary: '#C9DEFF',
+    primary: '#6384FF',
     secondary: '#9CB0CD',
-    accent: '#C9DEFF',
+    accent: '#6384FF',
   })
 
   const savedCustom = readStorage('tinkit:custom-colors')
@@ -436,9 +437,9 @@ export const useThemeStore = defineStore('tinkit-theme', () => {
       const parsed = JSON.parse(savedCustom) as Partial<CustomColorOverrides>
       customColors.value = {
         enabled: parsed.enabled === true,
-        primary: typeof parsed.primary === 'string' && HEX_PATTERN.test(parsed.primary) ? parsed.primary : '#C9DEFF',
+        primary: typeof parsed.primary === 'string' && HEX_PATTERN.test(parsed.primary) ? parsed.primary : '#6384FF',
         secondary: typeof parsed.secondary === 'string' && HEX_PATTERN.test(parsed.secondary) ? parsed.secondary : '#9CB0CD',
-        accent: typeof parsed.accent === 'string' && HEX_PATTERN.test(parsed.accent) ? parsed.accent : '#C9DEFF',
+        accent: typeof parsed.accent === 'string' && HEX_PATTERN.test(parsed.accent) ? parsed.accent : '#6384FF',
       }
     } catch {
       customColors.value.enabled = false
@@ -454,6 +455,13 @@ export const useThemeStore = defineStore('tinkit-theme', () => {
     }
   })
   const isDark = computed(() => themeMode.value === 'dark')
+
+  watch(currentPreset, ({ preview }) => {
+    if (!customColors.value.enabled) {
+      const { primary, secondary, accent } = preview
+      Object.assign(customColors.value, { primary, secondary, accent })
+    }
+  }, { immediate: true, flush: 'sync' })
 
   function applyThemeToDom() {
     if (typeof document === 'undefined') return
@@ -514,13 +522,6 @@ export const useThemeStore = defineStore('tinkit-theme', () => {
   function setTheme(themeId: ThemeId) {
     if (!THEME_IDS.includes(themeId)) return
     activeTheme.value = themeId
-    const preset = THEME_PRESETS.find((theme) => theme.id === themeId)
-    if (preset && !customColors.value.enabled) {
-      const palette = isDark.value ? preset.preview : preset.lightPreview
-      customColors.value.primary = palette.primary
-      customColors.value.secondary = palette.secondary
-      customColors.value.accent = palette.accent
-    }
   }
 
   function setMode(mode: ThemeMode) {

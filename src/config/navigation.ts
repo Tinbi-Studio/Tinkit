@@ -1,16 +1,26 @@
 import {
-  BarChart3, CalendarDays, Columns3, FilePlus2, LayoutDashboard, ListChecks,
-  LogIn, Mail, MessagesSquare, Package, PanelsTopLeft, ReceiptText, Settings,
-  ShieldAlert, UserCircle, Users,
+  BarChart3, FolderKanban, LayoutDashboard, MessagesSquare, Package,
+  PanelsTopLeft, ReceiptText, UserCircle, Users, Files, type LucideIcon,
 } from 'lucide-vue-next'
 
-export const navigation = [
+type Page = { label: string; to: string }
+type Link = Page & { icon: LucideIcon }
+export type Submenu = { label: string; icon: LucideIcon; children: Page[] }
+type Section = { label: string; items: (Link | Submenu)[] }
+
+export const navigation: Section[] = [
   {
     label: 'Bisnis',
     items: [
-      { label: 'Dashboard', to: '/', icon: LayoutDashboard },
+      { label: 'Dasbor', to: '/', icon: LayoutDashboard },
       { label: 'Pesanan', to: '/orders', icon: ReceiptText },
-      { label: 'Produk', to: '/products', icon: Package },
+      {
+        label: 'Produk', icon: Package,
+        children: [
+          { label: 'Daftar produk', to: '/products' },
+          { label: 'Tambah produk', to: '/products/new' },
+        ],
+      },
       { label: 'Analitik', to: '/analytics', icon: BarChart3 },
     ],
   },
@@ -18,26 +28,55 @@ export const navigation = [
     label: 'Ruang kerja',
     items: [
       { label: 'Pengguna', to: '/users', icon: Users },
-      { label: 'Kotak masuk', to: '/inbox', icon: MessagesSquare },
-      { label: 'Email', to: '/mail', icon: Mail },
-      { label: 'Kalender', to: '/calendar', icon: CalendarDays },
-      { label: 'Kanban', to: '/kanban', icon: Columns3 },
-      { label: 'Pengaturan', to: '/settings', icon: Settings },
+      {
+        label: 'Komunikasi', icon: MessagesSquare,
+        children: [
+          { label: 'Kotak masuk', to: '/inbox' },
+          { label: 'Email', to: '/mail' },
+          { label: 'Tulis email', to: '/mail/compose' },
+        ],
+      },
+      {
+        label: 'Proyek', icon: FolderKanban,
+        children: [
+          { label: 'Kanban', to: '/kanban' },
+          { label: 'Kalender', to: '/calendar' },
+          { label: 'Buat proyek', to: '/project-wizard' },
+        ],
+      },
+      {
+        label: 'Akun', icon: UserCircle,
+        children: [
+          { label: 'Profil', to: '/profile' },
+          { label: 'Pengaturan', to: '/settings' },
+        ],
+      },
     ],
   },
   {
     label: 'Tinkit UI',
     items: [
       { label: 'Komponen', to: '/components', icon: PanelsTopLeft },
-      { label: 'Buat proyek', to: '/project-wizard', icon: FilePlus2 },
-      { label: 'Onboarding', to: '/onboarding', icon: ListChecks },
-      { label: 'Profil', to: '/profile', icon: UserCircle },
-      { label: 'Login', to: '/login', icon: LogIn },
-      { label: 'Halaman error', to: '/error/404', icon: ShieldAlert },
+      {
+        label: 'Halaman contoh', icon: Files,
+        children: [
+          { label: 'Panduan awal', to: '/onboarding' },
+          { label: 'Masuk', to: '/login' },
+          { label: 'Halaman kesalahan', to: '/error/404' },
+        ],
+      },
     ],
   },
 ]
 
-export const pages = navigation.flatMap(group =>
-  group.items.map(item => ({ ...item, group: group.label })),
+export const pages = navigation.flatMap(section =>
+  section.items.flatMap(item => 'children' in item
+    ? item.children.map(child => ({ ...child, group: section.label, parent: item.label }))
+    : [{ label: item.label, to: item.to, group: section.label, parent: '' }]),
 )
+
+export function findPage(path: string) {
+  const clean = path.replace(/\/$/, '') || '/'
+  if (clean === '/error' || clean.startsWith('/error/')) return pages.find(page => page.to === '/error/404')
+  return pages.find(page => page.to === clean) ?? pages.find(page => clean.startsWith(page.to + '/'))
+}

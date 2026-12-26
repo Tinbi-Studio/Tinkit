@@ -897,7 +897,7 @@ function edgePath(from: GraphNode, to: GraphNode): string {
         <span class="h-1.5 w-1.5 shrink-0 rounded-full" :class="parseError ? 'bg-error' : 'bg-success'" />
         <span class="truncate" :class="parseError ? 'text-error' : ''">{{ parseError ?? 'JSON valid' }}</span>
       </div>
-      <div class="flex items-center gap-3 shrink-0">
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span v-if="mode === 'code'">Ln {{ cursor.line }}, Col {{ cursor.col }}</span>
         <span>{{ stats.lines }} baris</span>
         <span>{{ stats.keys }} keys</span>

@@ -84,7 +84,7 @@ function getIconClasses(variant: ColorVariant = 'primary') {
             <p class="text-sm font-bold text-base-content truncate">
               {{ item.title }}
             </p>
-            <p v-if="item.subtitle" class="text-xs text-base-content/60 truncate mt-0.5">
+            <p v-if="item.subtitle" class="text-xs text-theme-muted truncate mt-0.5">
               {{ item.subtitle }}
             </p>
           </div>

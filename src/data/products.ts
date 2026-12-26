@@ -34,12 +34,14 @@ export const PRODUCT_CATEGORIES = [
 
 export const PRODUCT_STATUSES: ProductStatus[] = ['Active', 'Draft', 'Archived']
 
+const rupiah = new Intl.NumberFormat('id-ID', {
+  style: 'currency',
+  currency: 'IDR',
+  maximumFractionDigits: 0,
+})
+
 export function formatIDR(value: number): string {
-  return new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    maximumFractionDigits: 0,
-  }).format(value)
+  return rupiah.format(value)
 }
 
 export const PRODUCTS: Product[] = [

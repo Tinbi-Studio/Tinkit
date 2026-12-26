@@ -19,14 +19,14 @@ const copied = ref(false)
 
 const radiusKeys: RadiusScale[] = ['none', 'sm', 'md', 'lg', 'full']
 const contentWidthOptions: Array<{ id: ContentWidth; label: string; desc: string }> = [
-  { id: 'compact', label: 'Compact', desc: 'Maks. 1440px (Default)' },
-  { id: 'wide', label: 'Wide', desc: 'Maks. 1720px' },
-  { id: 'full', label: 'Full Width', desc: '100% Layar Penuh' },
+  { id: 'compact', label: 'Ringkas', desc: '1440 px' },
+  { id: 'wide', label: 'Lebar', desc: '1720 px' },
+  { id: 'full', label: 'Penuh', desc: '100%' },
 ]
 
 const fontKeys: FontFamilyId[] = ['inter', 'plus-jakarta-sans', 'system']
 const contentWidthLabel = computed(
-  () => contentWidthOptions.find((option) => option.id === themeStore.contentWidth)?.label ?? 'Compact',
+  () => contentWidthOptions.find((option) => option.id === themeStore.contentWidth)?.label ?? 'Ringkas',
 )
 
 async function copyCssConfig() {
@@ -71,7 +71,7 @@ async function copyCssConfig() {
     >
       <aside ref="drawer" role="dialog" aria-label="Theme Studio" tabindex="-1" aria-modal="true"
         v-if="themeStore.customizerOpen"
-        class="fixed inset-y-0 right-0 z-50 flex w-full max-w-sm flex-col border-l border-[var(--border)] bg-[var(--surface-1)] text-[var(--text)] shadow-2xl"
+        class="fixed inset-y-0 right-0 z-50 flex w-[400px] max-w-full flex-col border-l border-[var(--border)] bg-[var(--surface-1)] text-[var(--text)] shadow-2xl"
       >
         <!-- Header -->
         <div class="flex items-center justify-between border-b border-[var(--border)] px-6 py-4">
@@ -93,14 +93,14 @@ async function copyCssConfig() {
         </div>
 
         <!-- Body -->
-        <div class="flex-1 overflow-y-auto p-6 space-y-6">
-          <!-- 1. Theme Presets -->
+        <div class="min-h-0 min-w-0 flex-1 space-y-6 overflow-y-auto overscroll-contain p-4 sm:p-5">
+          <!-- 1. Pilihan tema -->
           <div>
             <div class="flex items-center justify-between mb-3">
               <span class="text-sm font-semibold text-[var(--text-muted)]">
-                Theme Presets
+                Pilihan tema
               </span>
-              <span class="badge badge-sm badge-soft badge-primary">{{ themeStore.presets.length }} Presets</span>
+              <span class="text-xs text-theme-muted">{{ themeStore.isDark ? 'Mode gelap' : 'Mode terang' }}</span>
             </div>
 
             <div class="grid grid-cols-2 gap-2.5">
@@ -108,7 +108,7 @@ async function copyCssConfig() {
                 v-for="preset in themeStore.presets"
                 :key="preset.id"
                 type="button"
-                class="group flex flex-col gap-2 rounded-btn border p-3 text-left transition-colors cursor-pointer"
+                class="filter-option flex min-w-0 flex-col justify-between gap-2 rounded-field border p-2 text-left sm:p-3"
                 :class="
                   themeStore.activeTheme === preset.id
                     ? 'border-[rgb(var(--p))] bg-[var(--surface-raised)]'
@@ -117,8 +117,8 @@ async function copyCssConfig() {
                 :aria-pressed="themeStore.activeTheme === preset.id"
                 @click="themeStore.setTheme(preset.id)"
               >
-                <div class="flex items-center justify-between gap-2">
-                  <span class="min-w-0 truncate text-xs font-bold text-[var(--text)]">
+                <div class="flex min-h-5 items-center justify-between gap-1">
+                  <span class="min-w-0 break-words text-xs font-semibold text-[var(--text)]">
                     {{ preset.name }}
                   </span>
                   <span
@@ -127,9 +127,6 @@ async function copyCssConfig() {
                     aria-hidden="true"
                   >
                     <Check class="h-3.5 w-3.5" />
-                  </span>
-                  <span v-else class="text-[11px] font-medium text-[var(--text-muted)]">
-                    {{ themeStore.themeMode }}
                   </span>
                 </div>
 
@@ -159,23 +156,23 @@ async function copyCssConfig() {
           <div class="border-t border-base-300/70 pt-5">
             <div class="flex items-center justify-between mb-3">
               <span class="text-sm font-semibold text-[var(--text-muted)]">
-                Custom Brand Colors
+                Warna khusus
               </span>
               <span
                 v-if="themeStore.customColors.enabled"
                 class="badge badge-sm badge-soft badge-secondary"
               >
-                Custom Aktif
+                Aktif
               </span>
             </div>
 
             <p class="text-sm text-[var(--text-muted)] mb-3">
               Ubah variabel CSS <code class="font-mono text-primary-ink">--p</code>,
               <code class="font-mono text-secondary-ink">--s</code>, dan
-              <code class="font-mono text-accent-ink">--a</code> secara langsung:
+              <code class="font-mono text-accent-ink">--a</code> secara langsung.
             </p>
 
-            <div class="grid grid-cols-3 gap-2.5">
+            <div class="grid grid-cols-3 gap-2 [&>label]:min-w-0 [&>label]:px-1 [&_input]:min-w-0">
               <!-- Primary Picker -->
               <label
                 class="flex flex-col items-center gap-1.5 rounded-btn border border-base-300 p-2.5 cursor-pointer hover:border-primary/50"
@@ -191,7 +188,7 @@ async function copyCssConfig() {
                     )
                   "
                 />
-                <span class="text-[11px] font-bold text-base-content">Primary</span>
+                <span class="text-[11px] font-bold text-base-content">Utama</span>
                 <span class="font-mono text-[11px] text-[var(--text-muted)]">
                   {{ themeStore.customColors.primary }}
                 </span>
@@ -212,7 +209,7 @@ async function copyCssConfig() {
                     )
                   "
                 />
-                <span class="text-[11px] font-bold text-base-content">Secondary</span>
+                <span class="text-[11px] font-bold text-base-content">Sekunder</span>
                 <span class="font-mono text-[11px] text-[var(--text-muted)]">
                   {{ themeStore.customColors.secondary }}
                 </span>
@@ -233,7 +230,7 @@ async function copyCssConfig() {
                     )
                   "
                 />
-                <span class="text-[11px] font-bold text-base-content">Accent</span>
+                <span class="text-[11px] font-bold text-base-content">Aksen</span>
                 <span class="font-mono text-[11px] text-[var(--text-muted)]">
                   {{ themeStore.customColors.accent }}
                 </span>
@@ -245,7 +242,7 @@ async function copyCssConfig() {
           <div class="border-t border-base-300/70 pt-5">
             <div class="flex items-center justify-between mb-3">
               <span class="text-sm font-semibold text-[var(--text-muted)]">
-                Corner Radius
+                Radius sudut
               </span>
               <span class="text-sm font-semibold text-primary-ink">
                 {{ themeStore.radiusOptions[themeStore.radiusScale].label }}
@@ -257,7 +254,7 @@ async function copyCssConfig() {
                 v-for="scale in radiusKeys"
                 :key="scale"
                 type="button"
-                class="btn btn-sm"
+                class="btn btn-sm min-w-0 px-1"
                 :title="themeStore.radiusOptions[scale].label"
                 :class="themeStore.radiusScale === scale ? 'btn-active' : 'btn-ghost border border-[var(--border)]'"
                 :aria-pressed="themeStore.radiusScale === scale"
@@ -270,18 +267,18 @@ async function copyCssConfig() {
 
           <div class="border-t border-[var(--border)] pt-5">
             <div class="flex items-center justify-between mb-3">
-              <span class="text-sm font-semibold text-[var(--text-muted)]">Typography</span>
+              <span class="text-sm font-semibold text-[var(--text-muted)]">Huruf isi</span>
               <span class="text-sm font-semibold text-primary-ink">
                 {{ themeStore.fontOptions[themeStore.fontFamily].label }}
               </span>
             </div>
 
-            <div class="grid grid-cols-3 gap-2">
+            <div class="grid grid-cols-[1fr_2fr_1.3fr] gap-2">
               <button
                 v-for="fontId in fontKeys"
                 :key="fontId"
                 type="button"
-                class="btn btn-sm"
+                class="btn btn-sm min-w-0 px-1"
                 :class="themeStore.fontFamily === fontId ? 'btn-active' : 'btn-ghost border border-[var(--border)]'"
                 :aria-pressed="themeStore.fontFamily === fontId"
                 @click="themeStore.setFontFamily(fontId)"
@@ -291,11 +288,11 @@ async function copyCssConfig() {
             </div>
           </div>
 
-          <!-- Content Width -->
+          <!-- Lebar konten -->
           <div class="border-t border-base-300/70 pt-5">
             <div class="flex items-center justify-between mb-3">
               <span class="text-sm font-semibold text-[var(--text-muted)]">
-                Content Width
+                Lebar konten
               </span>
               <span class="text-sm font-semibold text-primary-ink">
                 {{ contentWidthLabel }}
@@ -307,14 +304,14 @@ async function copyCssConfig() {
                 v-for="opt in contentWidthOptions"
                 :key="opt.id"
                 type="button"
-                class="btn flex-col items-center justify-center gap-1 p-2.5 text-center"
+                class="btn min-w-0 flex-col items-center justify-center gap-1 rounded-field px-1 py-3 text-center"
                 :class="themeStore.contentWidth === opt.id ? 'btn-active' : 'btn-outline'"
                 :aria-pressed="themeStore.contentWidth === opt.id"
                 @click="themeStore.setContentWidth(opt.id)"
               >
                 <div class="flex items-center justify-center mb-1.5">
                   <div
-                    class="h-3.5 rounded-xs border border-current transition-all"
+                    class="h-3.5 rounded-xs border border-current"
                     :class="
                       opt.id === 'compact'
                         ? 'w-6'
@@ -333,11 +330,11 @@ async function copyCssConfig() {
           <!-- 5. Live Component Preview & CSS Export -->
           <div class="border-t border-base-300/70 pt-5 space-y-3">
             <span class="text-sm font-semibold text-[var(--text-muted)] block">
-              Export CSS Variables
+              Ekspor variabel CSS
             </span>
             <p v-if="copyFailed" role="alert" class="text-sm text-error">Salin otomatis gagal. Pilih dan salin teks CSS di bawah.</p>
             <pre
-              class="rounded-box bg-[var(--surface-input)] border border-[var(--border)] p-3 font-mono text-[11px] text-[var(--text)] overflow-x-auto leading-relaxed"
+              class="max-h-52 whitespace-pre-wrap break-all rounded-box bg-[var(--surface-input)] border border-[var(--border)] p-3 font-mono text-[11px] text-[var(--text)] overflow-y-auto leading-relaxed"
             >{{ themeStore.exportThemeCSS() }}</pre>
 
             <button
@@ -347,7 +344,7 @@ async function copyCssConfig() {
             >
               <Check v-if="copied" class="h-4 w-4 text-success" />
               <Copy v-else class="h-4 w-4" />
-              <span>{{ copied ? 'Berhasil Disalin ke Clipboard!' : 'Salin CSS Variabel Tema' }}</span>
+              <span>{{ copied ? 'CSS disalin' : 'Salin variabel CSS' }}</span>
             </button>
           </div>
         </div>
@@ -360,7 +357,7 @@ async function copyCssConfig() {
             @click="themeStore.resetCustomizations"
           >
             <RotateCcw class="h-3.5 w-3.5" />
-            Reset Default
+            Atur ulang
           </button>
           <button
             type="button"

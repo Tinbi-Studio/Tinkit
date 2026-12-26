@@ -269,17 +269,14 @@
     background-color: var(--surface-card);
     box-shadow: none;
   }
-  html.dark .card {
-    background-color: var(--surface-card);
-    box-shadow: none;
-  }
-
   .card-bordered {
     border: 1px solid var(--border);
   }
 
-  .card-hover {
-    @apply transition-colors duration-200 hover:bg-[var(--surface-raised)];
+  :is(.card-hover, a.card, button.card):is(:hover, :focus-visible) {
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow-card-hover);
+    background-color: var(--surface-raised);
   }
 
   .card-body {
@@ -291,8 +288,8 @@
   }
 
   .card-title {
-    scroll-margin-top: 5rem;
-    @apply flex items-center gap-2 text-base sm:text-[1.0625rem] font-semibold leading-snug tracking-tight;
+    @apply flex items-center gap-2 text-base font-semibold leading-snug;
+    overflow-wrap: anywhere;
     color: var(--text);
   }
 
@@ -391,6 +388,18 @@
   }
   .badge-soft.badge-error {
     @apply border-transparent bg-error/15 text-error;
+  }
+  html:not(.dark) .badge-soft.badge-warning {
+    color: color-mix(in srgb, rgb(var(--wa)) 82%, var(--text));
+  }
+  html:not(.dark) .badge-soft.badge-success {
+    color: color-mix(in srgb, rgb(var(--su)) 82%, var(--text));
+  }
+  html:not(.dark) .badge-soft.badge-info {
+    color: color-mix(in srgb, rgb(var(--in)) 88%, var(--text));
+  }
+  html:not(.dark) .badge-soft.badge-error {
+    color: color-mix(in srgb, rgb(var(--er)) 82%, var(--text));
   }
 
   /* Outline Badges */
@@ -553,6 +562,24 @@
   .textarea-lg {
     @apply px-4 py-3 text-base;
   }
+
+  .chat-composer {
+    @apply flex min-w-0 items-end gap-1.5 rounded-panel p-1.5;
+    background: color-mix(in srgb, var(--surface-card) 94%, var(--text));
+  }
+  .chat-composer:focus-within {
+    outline: 2px solid rgb(var(--p-ink));
+    outline-offset: 2px;
+  }
+  .chat-composer input, .chat-composer .textarea {
+    @apply block min-w-0 flex-1 border-0 bg-transparent py-2 pl-2.5 text-sm leading-5 text-theme-text;
+  }
+  .chat-composer input:focus, .chat-composer .textarea:focus {
+    background: transparent;
+    box-shadow: none;
+    outline: none;
+  }
+  .chat-composer :is(input, textarea)::placeholder { color: var(--text-muted); }
 
   .select {
     @apply w-full rounded-field px-3.5 py-2 text-sm
@@ -767,8 +794,12 @@
   .table-hover tbody tr {
     @apply transition-colors hover:bg-base-200/55;
   }
-  html.dark .table-hover tbody tr:hover {
-    background-color: var(--surface-raised);
+  .table-hover tbody tr:is(:hover, :focus-within) {
+    background-color: var(--surface-hover);
+    box-shadow: var(--shadow-card-hover);
+  }
+  .table-hover tbody tr:is(:hover, :focus-within) td {
+    border-color: var(--border-strong);
   }
 
   /* ------------------------------------------------------------------------
@@ -779,7 +810,7 @@
   }
 
   .progress-bar {
-    @apply h-full rounded-full transition-all duration-300 ease-out;
+    @apply h-full origin-left rounded-full transition-transform duration-300 ease-out;
   }
 
   .progress-striped {

@@ -213,6 +213,7 @@ function closeDropdown() {
           type="button"
           class="rounded-full p-0.5 transition-colors opacity-65 hover:opacity-100 hover:bg-black/10 dark:hover:bg-white/10"
           :disabled="disabled"
+          :aria-label="'Hapus tag ' + tag.label"
           @click.stop="removeTag(tag.value)"
         >
           <X class="h-3 w-3" />
@@ -225,6 +226,7 @@ function closeDropdown() {
           ref="inputRef"
           v-model="searchQuery"
           type="text"
+          :aria-label="label || placeholder || 'Pilih tag'"
           :placeholder="selectedTags.length === 0 ? placeholder : ''"
           :disabled="disabled"
           class="w-full bg-transparent px-2 py-1 text-sm text-base-content placeholder:text-[var(--text-faint)] focus:outline-none"

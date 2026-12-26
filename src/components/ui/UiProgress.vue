@@ -83,7 +83,7 @@ const variantBarClass = computed(() => {
           striped ? 'progress-striped' : '',
           animated ? 'progress-striped progress-animated' : '',
         ]"
-        :style="{ width: `${percentage}%` }"
+        :style="{ transform: 'scaleX(' + percentage / 100 + ')' }"
       />
     </div>
   </div>

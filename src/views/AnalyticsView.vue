@@ -118,9 +118,8 @@ const revenueSeries = ref<RevenuePoint[]>([
 
 const maxRevenue = computed(() => Math.max(...revenueSeries.value.map((point) => Math.max(point.value, point.target))))
 
-function barHeight(value: number): string {
-  const ratio = maxRevenue.value === 0 ? 0 : value / maxRevenue.value
-  return `${Math.max(6, Math.round(ratio * 100))}%`
+function barScale(value: number): string {
+  return 'scaleY(' + value / (maxRevenue.value || 1) + ')'
 }
 
 const insightSlides = [
@@ -172,7 +171,7 @@ const channelRows: ChannelRow[] = [
 const channelColumns: TableColumn<ChannelRow>[] = [
   { key: 'name', label: 'Kanal', sortable: true },
   { key: 'users', label: 'Pengguna', sortable: true, align: 'right' },
-  { key: 'conversion', label: 'Konversi', sortable: true, width: '200px' },
+  { key: 'conversion', label: 'Konversi', sortable: true, width: '200px', align: 'right' },
   { key: 'bounce', label: 'Bounce Rate', align: 'right' },
   { key: 'trend', label: 'Tren', align: 'right' },
 ]
@@ -312,7 +311,7 @@ const reportColumns: TableColumn<ScheduledReport>[] = [
   { key: 'frequency', label: 'Frekuensi', align: 'center' },
   { key: 'nextRun', label: 'Jadwal Berikutnya', sortable: true },
   { key: 'format', label: 'Format', align: 'center' },
-  { key: 'recipients', label: 'Penerima', align: 'center' },
+  { key: 'recipients', label: 'Penerima', align: 'right' },
   { key: 'actions', label: '', align: 'right', width: '70px' },
 ]
 
@@ -461,9 +460,9 @@ onUnmounted(() => {
     <!-- Header -->
     <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div>
-        <h4 class="text-xl font-bold text-[var(--text)]">Analytics &amp; Insights</h4>
+        <h1>Analitik penjualan</h1>
         <p class="mt-0.5 text-sm text-[var(--text-muted)]">
-          Pantau performa pendapatan, kanal akuisisi, dan funnel konversi toko secara menyeluruh.
+          Data contoh tahunan untuk pendapatan, sumber kunjungan, dan konversi toko.
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-2.5">
@@ -511,15 +510,15 @@ onUnmounted(() => {
       />
       <UiStatCard
         layout="horizontal"
-        title="Conversion Rate"
-        value="4.8%"
+        title="Tingkat konversi"
+        value="4,8%"
         description="Sesi unik menjadi transaksi"
         variant="success"
       />
       <UiStatCard
         layout="horizontal"
-        title="Average Order Value"
-        :value="formatIDR(4450000)"
+        title="Rata-rata per pesanan"
+        :value="formatIDR(731000000 / 21874)"
         description="Nilai transaksi rata-rata"
         variant="warning"
       />
@@ -552,28 +551,28 @@ onUnmounted(() => {
                 <UiTooltip text="Target ditetapkan oleh tim finance setiap awal bulan">
                   <Info class="h-4 w-4 text-[var(--text-faint)]" />
                 </UiTooltip>
-                <UiBadge variant="success" soft size="sm">+14.2% vs target</UiBadge>
+                <UiBadge variant="success" soft size="sm" class="metric-detail">+14,2% dari target</UiBadge>
               </template>
 
-              <div class="mt-2 flex items-end gap-1.5 sm:gap-2.5">
+              <div class="monthly relative mt-2 flex items-end gap-1 sm:gap-2.5">
                 <div
-                  v-for="point in revenueSeries"
+                  v-for="(point, index) in revenueSeries"
                   :key="point.id"
-                  class="flex flex-1 flex-col items-center gap-1.5"
+                  tabindex="0" role="group"
+                  :aria-label="point.label + ', aktual ' + formatIDR(point.value) + ', target ' + formatIDR(point.target)"
+                  class="month flex min-w-0 flex-1 flex-col items-center gap-1.5"
                 >
-                  <div class="flex h-44 w-full items-end justify-center gap-0.5">
-                    <div
-                      class="w-1/2 rounded-t-sm bg-primary/30 transition-all duration-300 hover:bg-primary/50"
-                      :style="{ height: barHeight(point.target) }"
-                      :title="`Target ${point.label}: ${formatIDR(point.target)}`"
-                    />
-                    <div
-                      class="w-1/2 rounded-t-sm bg-primary transition-all duration-300"
-                      :style="{ height: barHeight(point.value) }"
-                      :title="`Aktual ${point.label}: ${formatIDR(point.value)}`"
-                    />
+                  <div class="flex h-44 w-full gap-0.5" aria-hidden="true">
+                    <div class="w-1/2 origin-bottom rounded-t-sm bg-primary/30" :style="{ transform: barScale(point.target) }" />
+                    <div class="w-1/2 origin-bottom rounded-t-sm bg-primary" :style="{ transform: barScale(point.value) }" />
                   </div>
-                  <span class="text-[10px] font-medium text-base-content/45">{{ point.label }}</span>
+                  <span class="text-xs font-medium text-theme-muted" :class="{ 'max-sm:invisible': index % 2 }">{{ point.label }}</span>
+                  <div class="month-tip pointer-events-none absolute top-0 z-10 rounded-field border border-theme-border-strong bg-[var(--surface-overlay)] p-2 text-xs"
+                    :class="index < 6 ? 'right-0' : 'left-0'" aria-hidden="true">
+                    <strong>{{ point.label }}</strong>
+                    <div>Aktual {{ formatIDR(point.value) }}</div>
+                    <div>Target {{ formatIDR(point.target) }}</div>
+                  </div>
                 </div>
               </div>
 
@@ -654,7 +653,7 @@ onUnmounted(() => {
                     :variant="Number(value) >= 6 ? 'success' : Number(value) >= 4 ? 'info' : 'warning'"
                     size="xs"
                   />
-                  <span class="text-[10px] font-semibold text-base-content/60">{{ value }}%</span>
+                  <span class="metric-detail text-theme-muted">{{ value }}%</span>
                 </div>
               </template>
               <template #cell-bounce="{ value }">
@@ -664,7 +663,7 @@ onUnmounted(() => {
               </template>
               <template #cell-trend="{ value }">
                 <span
-                  class="text-xs font-semibold"
+                  class="metric-detail"
                   :class="String(value).startsWith('-') ? 'text-error' : 'text-success'"
                 >
                   {{ value }}
@@ -915,3 +914,19 @@ onUnmounted(() => {
     </UiModal>
   </div>
 </template>
+
+<style scoped>
+.month, .month-tip { transition: opacity 150ms ease; }
+.month-tip { opacity: 0; }
+.monthly:has(.month:hover) .month:not(:hover),
+.monthly:not(:hover):has(.month:focus) .month:not(:focus) { opacity: 0.45; }
+.month:hover .month-tip,
+.monthly:not(:hover) .month:focus .month-tip { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .month > div:first-child > div {
+    animation: grow 420ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition: transform 300ms ease;
+  }
+  @keyframes grow { from { transform: scaleY(0); } }
+}
+</style>

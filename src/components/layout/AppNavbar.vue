@@ -16,7 +16,7 @@ const searchOpen = ref(false)
 const query = ref('')
 const active = ref(0)
 const results = computed(() => pages.filter(page =>
-  [page.label, page.group, page.to].join(' ').toLowerCase().includes(query.value.toLowerCase().trim()),
+  [page.label, page.group, page.parent, page.to].join(' ').toLowerCase().includes(query.value.toLowerCase().trim()),
 ))
 const shortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'
 
@@ -119,7 +119,7 @@ onBeforeUnmount(() => {
       <div v-for="(item, index) in results" :id="'page-' + index" :key="item.to" role="option"
         :aria-selected="index === active" class="flex cursor-pointer justify-between gap-3 rounded-btn px-3 py-2.5 text-sm"
         :class="{ 'bg-[var(--surface-raised)]': index === active }" @pointermove="active = index" @click="navigate(index)">
-        {{ item.label }} <span class="text-xs text-[var(--text-muted)]">{{ item.group }}</span>
+        {{ item.label }} <span class="text-xs text-[var(--text-muted)]">{{ item.parent || item.group }}</span>
       </div>
     </div>
     <p v-if="!results.length" role="status" class="py-4 text-sm">Halaman tidak ditemukan. Coba kata lain.</p>

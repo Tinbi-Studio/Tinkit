@@ -39,7 +39,7 @@ withDefaults(defineProps<UiStatCardProps>(), {
 
         <div
           v-if="change"
-          class="inline-flex items-center text-xs font-medium"
+          class="metric-detail inline-flex items-center"
           :class="
             trend === 'up'
               ? 'text-success'
@@ -55,10 +55,10 @@ withDefaults(defineProps<UiStatCardProps>(), {
       </div>
 
       <div>
-        <h4 class="text-xl font-semibold text-base-content mb-0.5">
+        <h4 class="metric-value text-base-content mb-0.5">
           {{ value }}
         </h4>
-        <p class="text-xs text-base-content/60 mb-2.5">
+        <p class="metric-label mb-2.5">
           {{ title }}
         </p>
         <span
@@ -75,16 +75,16 @@ withDefaults(defineProps<UiStatCardProps>(), {
   <div v-else class="card h-full">
     <div class="card-body p-4 sm:p-4 flex flex-row items-start justify-between gap-3">
       <div class="space-y-1">
-        <span class="text-sm font-normal text-base-content/80 block">
+        <span class="metric-label block">
           {{ title }}
         </span>
         <div class="flex items-baseline gap-2 flex-wrap">
-          <h4 class="text-xl font-semibold text-base-content tracking-tight">
+          <h4 class="metric-value text-base-content">
             {{ value }}
           </h4>
           <span
             v-if="change"
-            class="text-xs font-medium"
+            class="metric-detail"
             :class="
               trend === 'up'
                 ? 'text-success'

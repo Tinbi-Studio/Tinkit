@@ -99,7 +99,7 @@ const sizeClass = computed(() => {
       <span v-if="label" class="text-xs font-semibold text-base-content">
         {{ label }}
       </span>
-      <span v-if="description" class="text-[11px] text-base-content/60 mt-0.5">
+      <span v-if="description" class="text-[11px] text-theme-muted mt-0.5">
         {{ description }}
       </span>
     </div>

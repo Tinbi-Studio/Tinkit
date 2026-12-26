@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, nextTick, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import { ArrowDown } from 'lucide-vue-next'
 
 export interface UiMessageScrollProps {
@@ -49,7 +49,7 @@ function scrollToBottom(forceSmooth = props.smooth) {
   const el = scrollContainerRef.value
   el.scrollTo({
     top: el.scrollHeight,
-    behavior: forceSmooth ? 'smooth' : 'instant',
+    behavior: forceSmooth && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'instant',
   })
   isAtBottom.value = true
   hasNewMessages.value = false
@@ -61,36 +61,33 @@ defineExpose({
   scrollContainerRef,
 })
 
-// MutationObserver to detect DOM changes (e.g. new messages added)
 let observer: MutationObserver | null = null
+let resizeObserver: ResizeObserver | null = null
 
 onMounted(() => {
   if (scrollContainerRef.value) {
     scrollToBottom(false)
 
-    observer = new MutationObserver(() => {
+    // Status icons and timestamps can change without adding a message.
+    observer = new MutationObserver((changes) => {
+      if (!changes.some(change => change.addedNodes.length)) return
       if (props.autoScroll && isAtBottom.value) {
-        nextTick(() => {
-          scrollToBottom(props.smooth)
-        })
+        scrollToBottom()
       } else {
         hasNewMessages.value = true
       }
     })
-
-    observer.observe(scrollContainerRef.value, {
-      childList: true,
-      subtree: true,
-      characterData: true,
+    observer.observe(scrollContainerRef.value, { childList: true })
+    resizeObserver = new ResizeObserver(() => {
+      if (props.autoScroll && isAtBottom.value) scrollToBottom(false)
     })
+    resizeObserver.observe(scrollContainerRef.value)
   }
 })
 
 onUnmounted(() => {
-  if (observer) {
-    observer.disconnect()
-    observer = null
-  }
+  observer?.disconnect()
+  resizeObserver?.disconnect()
 })
 </script>
 
@@ -99,7 +96,8 @@ onUnmounted(() => {
     <!-- Main Scrollable Message Feed -->
     <div
       ref="scrollContainerRef"
-      class="flex-1 w-full overflow-y-auto overscroll-contain p-4 space-y-3.5 scrollbar-thin select-text"
+      class="w-full flex-1 select-text space-y-4 overflow-y-auto overscroll-contain p-3 sm:p-4"
+      role="log" tabindex="0" aria-label="Riwayat percakapan" aria-relevant="additions"
       @scroll.passive="handleScroll"
     >
       <slot />
@@ -119,20 +117,13 @@ onUnmounted(() => {
       >
         <button
           type="button"
-          class="btn btn-circle btn-sm shadow-xl bg-[var(--surface-overlay)] backdrop-blur-md border border-[var(--border)] text-base-content hover:bg-[var(--surface-raised)] hover:scale-105 active:scale-95 transition-all flex items-center justify-center relative cursor-pointer"
-          aria-label="Scroll to bottom"
+          class="btn btn-primary btn-sm min-h-9 rounded-full border-0 px-2.5 shadow-none"
+          aria-label="Ke pesan terbaru"
           @click="scrollToBottom(true)"
         >
           <ArrowDown class="h-4 w-4" />
 
-          <!-- Unread indicator pulse badge -->
-          <span
-            v-if="hasNewMessages"
-            class="absolute -top-1 -right-1 flex h-3 w-3"
-          >
-            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75" />
-            <span class="relative inline-flex rounded-full h-3 w-3 bg-primary" />
-          </span>
+          <span v-if="hasNewMessages">Pesan baru</span>
         </button>
       </div>
     </Transition>
