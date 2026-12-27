@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { ref, useId, watch } from 'vue'
 import { ChevronDown } from 'lucide-vue-next'
 import type { ColorVariant } from '@/types/theme'
 
@@ -74,119 +74,56 @@ function toggle(item: AccordionItem) {
   emit('change', item.id, !currentlyOpen)
 }
 
-const sizeClasses = computed(() => {
-  switch (props.size) {
-    case 'sm':
-      return {
-        header: 'px-3 py-2 text-xs',
-        body: 'px-3 pb-3 pt-1 text-xs',
-        icon: 'h-3.5 w-3.5',
-      }
-    case 'lg':
-      return {
-        header: 'px-5 py-4 text-base',
-        body: 'px-5 pb-5 pt-1 text-sm',
-        icon: 'h-5 w-5',
-      }
-    case 'md':
-    default:
-      return {
-        header: 'px-4 py-3 text-sm',
-        body: 'px-4 pb-4 pt-1 text-sm',
-        icon: 'h-4 w-4',
-      }
-  }
-})
+const uid = useId()
+const root = ref<HTMLElement>()
 
-const variantContainerClasses = computed(() => {
-  switch (props.variant) {
-    case 'separated':
-      return 'space-y-2'
-    case 'bordered':
-      return 'rounded-box border border-base-300 divide-y divide-base-300 bg-base-100 overflow-hidden shadow-sm'
-    case 'ghost':
-      return 'divide-y divide-base-200'
-    case 'default':
-    default:
-      return 'rounded-box border border-[var(--border)] divide-y divide-[var(--border)] bg-[var(--surface)] overflow-hidden shadow-sm'
-  }
-})
-
-const itemClasses = (item: AccordionItem) => {
-  if (props.variant === 'separated') {
-    return [
-      'rounded-box border transition-colors duration-150',
-      isOpen(item.id)
-        ? 'border-primary/40 bg-[var(--surface-raised)] shadow-sm'
-        : 'border-[var(--border)] bg-[var(--surface)] hover:border-base-content/20',
-      item.disabled ? 'opacity-50 pointer-events-none' : '',
-    ]
-  }
-  return [
-    'transition-colors duration-150',
-    item.disabled ? 'opacity-50 pointer-events-none' : '',
-  ]
+function moveFocus(event: KeyboardEvent) {
+  const buttons = Array.from(root.value?.querySelectorAll<HTMLButtonElement>(
+    ':scope > .accordion-item > button:enabled',
+  ) ?? [])
+  const index = buttons.indexOf(event.currentTarget as HTMLButtonElement)
+  const delta = event.key === 'ArrowDown' ? 1 : -1
+  const target = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1
+    : (index + delta + buttons.length) % buttons.length
+  buttons[target]?.focus()
 }
 </script>
 
 <template>
-  <div class="w-full" :class="variantContainerClasses">
-    <div
-      v-for="item in items"
-      :key="item.id"
-      :class="itemClasses(item)"
-    >
-      <!-- Accordion Header Button -->
+  <div ref="root" class="accordion w-full min-w-0" :class="[variant, size]">
+    <div v-for="(item, index) in items" :key="item.id" class="accordion-item" :class="{ open: isOpen(item.id), illustrated: item.icon }">
       <button
+        :id="`${uid}-trigger-${index}`"
         type="button"
-        class="w-full flex items-center justify-between gap-3 text-left font-medium transition-colors cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-inset"
-        :class="[
-          sizeClasses.header,
-          isOpen(item.id) ? 'text-primary font-semibold' : 'text-base-content hover:text-primary',
-        ]"
+        class="flex w-full items-center gap-2.5 text-left font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+        :aria-controls="`${uid}-panel-${index}`"
         :aria-expanded="isOpen(item.id)"
         :disabled="item.disabled"
         @click="toggle(item)"
+        @keydown.up.down.home.end.prevent="moveFocus"
       >
-        <div class="flex items-center gap-2.5 min-w-0">
-          <component
-            :is="item.icon"
-            v-if="item.icon"
-            class="shrink-0 text-base-content/70"
-            :class="sizeClasses.icon"
-          />
-          <slot :name="`title-${item.id}`" :item="item" :is-open="isOpen(item.id)">
-            <span class="truncate">{{ item.title }}</span>
-          </slot>
-          <span
-            v-if="item.badge"
-            class="badge badge-sm font-semibold shrink-0"
-            :class="item.badgeVariant ? `badge-${item.badgeVariant}` : 'badge-ghost'"
-          >
-            {{ item.badge }}
-          </span>
-        </div>
-
-        <ChevronDown
-          class="shrink-0 text-base-content/50 transition-transform duration-200"
-          :class="[
-            sizeClasses.icon,
-            isOpen(item.id) ? 'rotate-180 text-primary' : '',
-          ]"
-        />
+        <component v-if="item.icon" :is="item.icon" class="symbol shrink-0" aria-hidden="true" />
+        <span class="min-w-0 flex-1 [overflow-wrap:anywhere]">
+          <slot :name="`title-${item.id}`" :item="item" :is-open="isOpen(item.id)">{{ item.title }}</slot>
+        </span>
+        <span v-if="item.badge" class="badge badge-soft badge-sm max-w-[38%] [overflow-wrap:anywhere]"
+          :class="item.badgeVariant ? `badge-${item.badgeVariant}` : 'bg-base-content/5'">
+          {{ item.badge }}
+        </span>
+        <ChevronDown class="symbol shrink-0 transition-transform duration-200"
+          :class="{ 'rotate-180': isOpen(item.id) }" aria-hidden="true" />
       </button>
-
-      <!-- Accordion Content Collapse with Grid Transition -->
       <div
-        class="grid transition-[grid-template-rows] duration-200 ease-out"
-        :class="isOpen(item.id) ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'"
+        :id="`${uid}-panel-${index}`"
+        role="region"
+        :aria-labelledby="`${uid}-trigger-${index}`"
+        :inert="isOpen(item.id) ? undefined : true"
+        class="panel grid transition-[grid-template-rows] duration-200 ease-out"
       >
-        <div class="overflow-hidden">
-          <div :class="sizeClasses.body" class="text-base-content/80 leading-relaxed">
+        <div class="min-h-0 overflow-hidden">
+          <div class="answer text-theme-muted [overflow-wrap:anywhere]">
             <slot :name="`content-${item.id}`" :item="item">
-              <slot :item="item">
-                {{ item.content }}
-              </slot>
+              <slot :item="item">{{ item.content }}</slot>
             </slot>
           </div>
         </div>
@@ -194,3 +131,49 @@ const itemClasses = (item: AccordionItem) => {
     </div>
   </div>
 </template>
+
+<style scoped>
+.accordion {
+  --pad: 1rem;
+  --icon: 1.125rem;
+  font-size: .875rem;
+  color: var(--text);
+  container-type: inline-size;
+}
+.sm { --pad: .75rem; --icon: 1rem; font-size: .8125rem; }
+.lg { --pad: 1.25rem; --icon: 1.25rem; font-size: 1rem; }
+.accordion-item { --inset: var(--pad); --indent: 0px; }
+.illustrated { --indent: calc(var(--icon) + .625rem); }
+:is(.default, .ghost) > .accordion-item { --inset: 0px; }
+.accordion-item > button {
+  min-height: 2.75rem;
+  padding: calc(var(--pad) * .85) var(--inset);
+  line-height: 1.45;
+  outline-offset: -3px;
+  border-radius: inherit;
+}
+.symbol { width: var(--icon); height: var(--icon); color: var(--text-muted); }
+button:enabled:hover, .open > button, .open > button .symbol { color: rgb(var(--p-ink)); }
+.panel { grid-template-rows: 0fr; }
+.open > .panel { grid-template-rows: 1fr; }
+.answer {
+  padding: 0 var(--inset) var(--pad);
+  padding-inline-start: calc(var(--inset) + var(--indent));
+  font-size: min(1em, .875rem);
+  line-height: 1.65;
+}
+.bordered { border: 1px solid var(--border); border-radius: var(--rounded-box); }
+:is(.default, .bordered) > .accordion-item + .accordion-item { border-top: 1px solid var(--border); }
+.separated > .accordion-item {
+  background: color-mix(in srgb, var(--surface-card) 95%, var(--text));
+  border-radius: var(--rounded-box);
+  transition: background-color 160ms ease;
+}
+.separated > .open { background: color-mix(in srgb, var(--surface-card) 91%, rgb(var(--p))); }
+.separated > .accordion-item + .accordion-item { margin-top: .5rem; }
+@container (max-width: 20rem) {
+  .accordion-item > button { column-gap: .45rem; }
+  .accordion-item > button > .symbol:first-child { display: none; }
+  .illustrated { --indent: 0px; }
+}
+</style>

@@ -35,6 +35,8 @@ export interface UiSelectProps {
   pageSize?: number
   multiple?: boolean
   size?: 'sm' | 'md' | 'lg'
+  ariaLabel?: string
+  showFooter?: boolean
 }
 
 const props = withDefaults(defineProps<UiSelectProps>(), {
@@ -50,6 +52,8 @@ const props = withDefaults(defineProps<UiSelectProps>(), {
   pageSize: 6,
   multiple: false,
   size: 'md',
+  ariaLabel: undefined,
+  showFooter: true,
 })
 
 const emit = defineEmits<{
@@ -307,7 +311,7 @@ const sizeClasses = computed(() => {
       ref="triggerRef"
       :tabindex="disabled ? -1 : 0"
       role="combobox"
-      :aria-label="label || placeholder"
+      :aria-label="ariaLabel || label || placeholder"
       :aria-controls="isOpen ? listId : undefined"
       :aria-activedescendant="activeOptionId"
       :aria-invalid="error ? true : undefined"
@@ -496,7 +500,7 @@ const sizeClasses = computed(() => {
 
         <!-- Dropdown Footer with Pagination Info & Buttons -->
         <div
-          v-if="totalPages > 1 || filteredOptions.length > 0"
+          v-if="showFooter && (totalPages > 1 || filteredOptions.length > 0)"
           class="flex items-center justify-between px-3 py-2 border-t border-[var(--border)] bg-[var(--surface-1)] text-[11px] text-[var(--text-muted)] select-none"
           @click.stop
           @mousedown.stop

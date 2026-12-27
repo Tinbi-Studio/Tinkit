@@ -65,6 +65,32 @@ const previewImageTitle = ref<string>('')
 const previewFileType = ref<'image' | 'pdf' | 'text' | null>(null)
 const previewTextContent = ref<string>('')
 const createdUrls: string[] = []
+const uploadTimers = new Set<ReturnType<typeof setInterval>>()
+
+watch(
+  () => props.modelValue,
+  (next) => {
+    const incoming = next ?? []
+    const same =
+      incoming.length === internalFiles.value.length &&
+      incoming.every((item, idx) => {
+        const current = internalFiles.value[idx]
+        return (
+          current &&
+          current.id === item.id &&
+          current.name === item.name &&
+          current.size === item.size &&
+          current.status === item.status &&
+          current.progress === item.progress &&
+          current.url === item.url
+        )
+      })
+    if (!same) {
+      internalFiles.value = incoming.map((item) => ({ ...item }))
+    }
+  },
+  { deep: true },
+)
 
 function syncFiles() {
   emit('update:modelValue', [...internalFiles.value])
@@ -183,6 +209,7 @@ function simulateUploadProgress(itemId: string) {
     const target = internalFiles.value.find((f) => f.id === itemId)
     if (!target) {
       clearInterval(timer)
+      uploadTimers.delete(timer)
       return
     }
     if (target.progress < 100) {
@@ -190,9 +217,11 @@ function simulateUploadProgress(itemId: string) {
     } else {
       target.status = 'done'
       clearInterval(timer)
+      uploadTimers.delete(timer)
       syncFiles()
     }
   }, 180)
+  uploadTimers.add(timer)
 }
 
 function removeFile(id: string) {
@@ -340,6 +369,8 @@ function closePreview() {
 }
 
 onUnmounted(() => {
+  uploadTimers.forEach((timer) => clearInterval(timer))
+  uploadTimers.clear()
   createdUrls.forEach((u) => URL.revokeObjectURL(u))
   if (isLocked) {
     unlockScroll()
@@ -517,13 +548,13 @@ onUnmounted(() => {
     </div>
 
     <!-- UPLOADED FILE PREVIEW LIST (For mode="file" and mode="dropzone") -->
-    <div v-if="mode !== 'gallery' && internalFiles.length > 0" class="space-y-2">
+    <div v-if="mode !== 'gallery' && internalFiles.length > 0" class="file-list space-y-2">
       <div
         v-for="item in internalFiles"
         :key="item.id"
-        class="flex items-center justify-between gap-3 rounded-box border border-base-300 bg-base-100 p-3 shadow-2xs transition-all hover:border-primary/30"
+        class="file-row flex items-center justify-between gap-3 rounded-box border border-base-300 bg-base-100 p-3 transition-colors hover:border-primary/30"
       >
-        <div class="flex items-center gap-3 min-w-0 flex-1">
+        <div class="file-summary flex items-center gap-3 min-w-0 flex-1">
           <!-- Image Thumbnail or File Icon -->
           <div
             v-if="item.url && isImageFile(item)"
@@ -541,7 +572,7 @@ onUnmounted(() => {
 
           <!-- File Info & Progress -->
           <div class="min-w-0 flex-1">
-            <p class="text-xs font-bold text-base-content truncate">
+            <p class="text-xs font-bold text-base-content truncate" :title="item.name">
               {{ item.name }}
             </p>
 
@@ -557,12 +588,12 @@ onUnmounted(() => {
             </div>
             <div v-else class="mt-1 flex items-center gap-1.5 text-[11px] font-semibold text-success">
               <CheckCircle2 class="h-3.5 w-3.5" />
-              <span>Berhasil terupload</span>
+              <span>Diunggah</span>
             </div>
           </div>
 
           <!-- File Size (Vertically centered, aligned with icon/thumbnail) -->
-          <span class="text-[11px] font-mono text-base-content/55 shrink-0 px-2 select-none self-center">
+          <span class="text-[11px] font-mono text-theme-muted shrink-0 px-2 select-none self-center">
             {{ formatFileSize(item.size) }}
           </span>
         </div>
@@ -779,3 +810,19 @@ onUnmounted(() => {
     </Teleport>
   </div>
 </template>
+
+<style scoped>
+.file-list { container-type: inline-size; }
+@container (max-width: 23rem) {
+  .file-row { flex-wrap: wrap; gap: .375rem; }
+  .file-summary {
+    flex: 1 0 100%;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: .125rem .625rem;
+  }
+  .file-summary > :first-child { grid-row: span 2; }
+  .file-summary > span { padding: 0; }
+  .file-row > :last-child { margin-left: auto; }
+}
+</style>

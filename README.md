@@ -54,7 +54,9 @@
 
 ## Tinkit v0.2.0
 
-Sidebar dan pencarian halaman memakai [konfigurasi navigasi yang sama](src/config/navigation.ts). Tekan **Ctrl+K** atau **⌘K** untuk mencari halaman. Buka **Komponen** dan pilih **Lompat ke komponen** untuk melihat contoh kontrol.
+Sidebar dan pencarian halaman memakai [konfigurasi navigasi yang sama](src/config/navigation.ts). Tekan **Ctrl+K** atau **⌘K** untuk mencari halaman. Buka **Komponen**, cari nama seperti `UiTabs`, lalu pilih **Pratinjau** atau **Kode Vue**. Setiap entri memuat cara pakai dan referensi API utama. Gunakan **Salin tautan** untuk membagikan halaman yang sedang dibuka.
+
+Untuk menambah dokumentasi, buat satu contoh Vue yang bisa dijalankan di [folder contoh](src/components/docs/examples) dan daftarkan di [katalog](src/components/docs/catalog.ts). Gunakan nama berkas yang sama dengan `id` entri, misalnya `tabs.vue` untuk `/components?component=tabs`. Pratinjau dan kode sumber memakai berkas yang sama.
 
 Dashboard dan halaman pesanan menampilkan data contoh dari [store pesanan](src/stores/orders.ts). Login, pembayaran, pengiriman, dan pengelolaan pengguna merupakan simulasi. Sebelum memasang pada aplikasi internal, ikuti [panduan integrasi](docs/integrasi.md).
 

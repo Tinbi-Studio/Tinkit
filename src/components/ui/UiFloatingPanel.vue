@@ -3,6 +3,12 @@ import { nextTick, onBeforeUnmount, ref, watch, type CSSProperties } from 'vue'
 import { animateDropdownIn, animateDropdownOut } from '@/utils/gsap'
 import {
   computeFloatingPosition,
+  createFloatingStackEntry,
+  getFloatingStackIndex,
+  isTargetInsideUpperFloatingPanel,
+  isTopFloatingPanel,
+  pushFloatingStackEntry,
+  removeFloatingStackEntry,
   type FloatingAlign,
   type FloatingPlacement,
   type FloatingSide,
@@ -36,6 +42,10 @@ const emit = defineEmits<{ close: [] }>()
 
 const panelRef = ref<HTMLElement | null>(null)
 const placement = ref<FloatingPlacement>('bottom')
+const stackEntry = createFloatingStackEntry(
+  () => panelRef.value,
+  () => props.anchor,
+)
 const style = ref<CSSProperties>({
   position: 'fixed',
   top: '0px',
@@ -72,12 +82,13 @@ function updatePosition() {
     },
   )
 
+  const layerOffset = Math.max(0, getFloatingStackIndex(stackEntry.id))
   placement.value = result.placement
   style.value = {
     position: 'fixed',
     top: `${result.top}px`,
     left: `${result.left}px`,
-    zIndex: 'var(--z-floating, 1000)',
+    zIndex: `calc(var(--z-floating, 1000) + ${layerOffset})`,
     transformOrigin: result.placement === 'bottom' ? 'top center' : 'bottom center',
     ...(result.width !== null ? { width: `${result.width}px` } : {}),
     ...(result.maxHeight !== null ? { maxHeight: `${result.maxHeight}px` } : {}),
@@ -88,11 +99,12 @@ function onPointerDown(event: PointerEvent) {
   const target = event.target as Node | null
   if (!target) return
   if (panelRef.value?.contains(target) || props.anchor?.contains(target)) return
+  if (isTargetInsideUpperFloatingPanel(stackEntry.id, target)) return
   emit('close')
 }
 
 function onKeyDown(event: KeyboardEvent) {
-  if (event.defaultPrevented) return
+  if (event.defaultPrevented || !isTopFloatingPanel(stackEntry.id)) return
   if (props.panelRole === 'menu' && panelRef.value) {
     const options = Array.from(panelRef.value.querySelectorAll<HTMLButtonElement>('button:enabled'))
     if (event.key === 'Tab') {
@@ -135,6 +147,7 @@ function addListeners() {
 }
 
 function removeListeners() {
+  removeFloatingStackEntry(stackEntry.id)
   window.removeEventListener('scroll', updatePosition, true)
   window.removeEventListener('resize', updatePosition)
   document.removeEventListener('pointerdown', onPointerDown, true)
@@ -148,8 +161,12 @@ watch(
   async (open) => {
     removeListeners()
     if (!open) return
+    pushFloatingStackEntry(stackEntry)
     await nextTick()
-    if (!props.open || !panelRef.value) return
+    if (!props.open || !panelRef.value) {
+      removeFloatingStackEntry(stackEntry.id)
+      return
+    }
     updatePosition()
     addListeners()
     if (props.panelRole === 'menu') panelRef.value.querySelector<HTMLElement>('button:enabled')?.focus({ preventScroll: true })

@@ -18,8 +18,8 @@ watch(
 </script>
 
 <template>
-  <div class="flex min-w-0 flex-1">
-    <MailListPane />
+  <div class="flex min-h-0 min-w-0 flex-1">
+    <MailListPane class="hidden md:flex" />
     <MailDetailPane :message-id="String(route.params.id)" />
   </div>
 </template>

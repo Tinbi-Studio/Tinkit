@@ -1123,7 +1123,7 @@ onUnmounted(() => {
       <section class="card customer h-[30rem] overflow-hidden" aria-label="Detail pelanggan">
         <template v-if="activeConversation">
           <div class="flex-1 overflow-y-auto p-3">
-            <UiTabs v-model="detailTab" :items="detailTabs" variant="pills" size="sm" full-width>
+            <UiTabs v-model="detailTab" :items="detailTabs" label="Detail pelanggan" variant="pills" size="sm" full-width>
               <template #info>
                 <div class="space-y-4">
                   <div class="flex flex-col items-center gap-2 rounded-panel bg-surface-bg p-4 text-center">
@@ -1338,9 +1338,6 @@ onUnmounted(() => {
 .inbox-search :deep(input) { background: var(--bg); border: 0; min-height: 2.25rem; }
 .inbox-search :deep(input:focus) { box-shadow: none; outline: 2px solid rgb(var(--p-ink)); }
 .thread { background: color-mix(in srgb, var(--surface-card) 45%, var(--bg)); }
-.customer :deep([role=tablist]) { gap: 0.25rem; }
-.customer :deep([role=tab]) { padding-inline: 0.5rem; }
-.customer :deep([role=tabpanel]) { padding: 0; }
 @container (min-width: 680px) {
   .inbox-grid { grid-template-columns: 16.5rem minmax(0, 1fr); }
   .inbox-grid > section:not(.customer) { height: max(38rem, calc(100dvh - 11rem)); }

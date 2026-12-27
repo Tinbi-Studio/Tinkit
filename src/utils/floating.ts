@@ -101,3 +101,49 @@ export function computeFloatingPosition(
     placement,
   }
 }
+
+export interface FloatingStackEntry {
+  id: number
+  getPanel: () => HTMLElement | null
+  getAnchor: () => HTMLElement | null
+}
+
+const openFloatingStack: FloatingStackEntry[] = []
+let nextFloatingId = 0
+
+export function createFloatingStackEntry(
+  getPanel: () => HTMLElement | null,
+  getAnchor: () => HTMLElement | null,
+): FloatingStackEntry {
+  nextFloatingId += 1
+  return { id: nextFloatingId, getPanel, getAnchor }
+}
+
+export function getFloatingStackIndex(entryId: number): number {
+  return openFloatingStack.findIndex((item) => item.id === entryId)
+}
+
+export function pushFloatingStackEntry(entry: FloatingStackEntry): void {
+  if (getFloatingStackIndex(entry.id) === -1) openFloatingStack.push(entry)
+}
+
+export function removeFloatingStackEntry(entryId: number): void {
+  const idx = getFloatingStackIndex(entryId)
+  if (idx !== -1) openFloatingStack.splice(idx, 1)
+}
+
+export function isTopFloatingPanel(entryId: number): boolean {
+  return openFloatingStack.length === 0 || openFloatingStack[openFloatingStack.length - 1].id === entryId
+}
+
+export function isTargetInsideUpperFloatingPanel(entryId: number, target: Node): boolean {
+  const myIdx = getFloatingStackIndex(entryId)
+  if (myIdx === -1) return false
+  for (let i = myIdx + 1; i < openFloatingStack.length; i++) {
+    const upper = openFloatingStack[i]
+    if (upper.getPanel()?.contains(target) || upper.getAnchor()?.contains(target)) {
+      return true
+    }
+  }
+  return false
+}

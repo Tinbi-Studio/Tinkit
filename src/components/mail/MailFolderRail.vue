@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Archive, FileText, HardDrive, Inbox, Plus, Send, Star, Trash2 } from 'lucide-vue-next'
+import { useRoute, useRouter } from 'vue-router'
+import { Archive, FileText, Inbox, Plus, Send, Star, Trash2 } from 'lucide-vue-next'
 import { useMailStore } from '@/stores/mail'
 import type { MailFolder } from '@/types/mail'
-import UiProgress from '@/components/ui/UiProgress.vue'
 
 const store = useMailStore()
+const route = useRoute()
+const router = useRouter()
 
 const folders: { key: MailFolder; label: string; icon: unknown }[] = [
   { key: 'inbox', label: 'Kotak Masuk', icon: Inbox },
@@ -17,52 +19,71 @@ const folders: { key: MailFolder; label: string; icon: unknown }[] = [
 ]
 
 const counts = computed(() => store.unreadCounts)
+const isComposeRoute = computed(() => route.name === 'mail-compose')
+
+async function selectFolder(key: MailFolder) {
+  const alreadySameFolder = store.folder === key
+  if (route.name !== 'mail') {
+    const failure = await router.push({ name: 'mail' })
+    if (failure) return
+  }
+  store.setFolder(key, { preserveQuery: alreadySameFolder && route.name === 'mail' })
+}
 </script>
 
 <template>
   <aside
-    class="flex w-full shrink-0 flex-row items-center gap-2 overflow-x-auto border-b border-[var(--border)] p-2 lg:w-52 lg:flex-col lg:items-stretch lg:gap-4 lg:overflow-visible lg:border-b-0 lg:border-r lg:p-3"
+    aria-label="Folder email"
+    class="flex w-full shrink-0 flex-col gap-2 border-b border-[var(--border)] bg-[var(--surface-1)] p-2.5 lg:w-56 lg:gap-4 lg:border-b-0 lg:border-r lg:p-3"
   >
-    <RouterLink to="/mail/compose" class="btn btn-primary shrink-0 justify-center gap-2 lg:w-full">
-      <Plus class="h-4 w-4" />
-      <span class="lg:hidden">Tulis</span>
-      <span class="hidden lg:inline">Tulis Email</span>
-    </RouterLink>
-
-    <nav class="flex flex-row gap-0.5 lg:flex-col">
-      <button
-        v-for="item in folders"
-        :key="item.key"
-        type="button"
-        class="flex shrink-0 items-center justify-between gap-2 rounded-btn px-3 py-2 text-left text-xs font-semibold transition-colors lg:w-full"
-        :class="
-          store.folder === item.key
-            ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
-            : 'text-[var(--text-muted)] hover:bg-[var(--surface-raised)] hover:text-base-content'
-        "
-        @click="store.setFolder(item.key)"
+    <div class="flex items-center gap-2 lg:block">
+      <RouterLink
+        :to="{ name: 'mail-compose' }"
+        class="btn btn-primary btn-sm min-h-[38px] shrink-0 justify-center gap-1.5 lg:w-full"
+        :aria-current="isComposeRoute ? 'page' : undefined"
       >
-        <span class="flex items-center gap-2.5">
-          <component :is="item.icon" class="h-4 w-4" />
-          {{ item.label }}
-        </span>
-        <span
-          v-if="counts[item.key] > 0"
-          class="badge badge-xs font-bold"
-          :class="store.folder === item.key ? 'bg-[var(--accent)] text-white' : 'badge-soft badge-primary'"
-        >
-          {{ counts[item.key] }}
-        </span>
-      </button>
-    </nav>
+        <Plus class="h-4 w-4" aria-hidden="true" />
+        <span>Tulis Email</span>
+      </RouterLink>
 
-    <div class="mt-auto hidden rounded-btn border border-[var(--border)] p-3 lg:block">
-      <div class="mb-2 flex items-center gap-2 text-[11px] font-bold text-[var(--text-muted)]">
-        <HardDrive class="h-3.5 w-3.5" />
-        Penyimpanan
-      </div>
-      <UiProgress :value="18" variant="primary" size="xs" />
-      <p class="mt-1.5 text-[10px] text-[var(--text-faint)]">2,7 GB dari 15 GB</p>
+      <nav aria-label="Daftar folder" class="flex min-w-0 flex-1 flex-row gap-1 overflow-x-auto pb-0.5 lg:mt-4 lg:flex-col lg:overflow-visible lg:pb-0">
+        <button
+          v-for="item in folders"
+          :key="item.key"
+          type="button"
+          class="flex min-h-[36px] shrink-0 items-center justify-between gap-2 rounded-btn px-3 py-1.5 text-left text-xs font-semibold transition-colors lg:w-full"
+          :class="
+            !isComposeRoute && store.folder === item.key
+              ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
+              : 'text-[var(--text-muted)] hover:bg-[var(--surface-raised)] hover:text-[var(--text)]'
+          "
+          :aria-current="!isComposeRoute && store.folder === item.key ? 'page' : undefined"
+          @click="selectFolder(item.key)"
+        >
+          <span class="flex items-center gap-2">
+            <component :is="item.icon" class="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{{ item.label }}</span>
+          </span>
+          <span
+            v-if="counts[item.key] > 0"
+            class="badge badge-xs font-bold"
+            :class="
+              !isComposeRoute && store.folder === item.key
+                ? 'bg-[var(--accent)] text-[rgb(var(--pc))]'
+                : 'badge-soft badge-primary'
+            "
+          >
+            {{ counts[item.key] }}
+          </span>
+        </button>
+      </nav>
+    </div>
+
+    <div class="mt-auto hidden rounded-btn bg-[var(--surface-raised)] px-3 py-2.5 lg:block">
+      <p class="text-[11px] font-semibold text-[var(--text)]">Simulasi Sesi Lokal</p>
+      <p class="mt-1 text-[11px] leading-relaxed text-[var(--text-muted)]">
+        {{ store.messages.length }} pesan tersimpan di memori sesi. Pengiriman dan lampiran tidak keluar ke server.
+      </p>
     </div>
   </aside>
 </template>

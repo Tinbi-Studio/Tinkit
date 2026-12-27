@@ -494,7 +494,7 @@ function savePricing() {
           />
         </UiCard>
 
-        <UiTabs v-model="activeTab" :items="tabs" variant="attached" size="md">
+        <UiTabs v-model="activeTab" :items="tabs" label="Detail produk" variant="attached" size="md">
           <!-- Overview -->
           <template #overview>
             <div class="space-y-6">

@@ -36,9 +36,10 @@ import UiInputCurrency from '@/components/ui/UiInputCurrency.vue'
 import UiRadioCard, { type RadioCardOption } from '@/components/ui/UiRadioCard.vue'
 import UiRichEditor from '@/components/ui/UiRichEditor.vue'
 import UiEmptyState from '@/components/ui/UiEmptyState.vue'
-import type { TableColumn } from '@/types/table'
+import type { TableColumn, TableFilterConfig, TableSortOption } from '@/types/table'
 
 import { exportToPDF } from '@/utils/exportData'
+import { applySubsetRowOrder } from '@/utils/table'
 import { useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import {
@@ -130,15 +131,77 @@ function paymentBadge(payment: string): BadgeVariant {
   return paymentVariant[payment as PaymentStatus] ?? 'neutral'
 }
 
+function statusLabel(status: string): string {
+  return statusTabs.find((tab) => tab.id === status)?.label ?? status
+}
+
 const columns: TableColumn<Order>[] = [
-  { key: 'id', label: 'Faktur', sortable: true },
-  { key: 'customer', label: 'Pelanggan' },
-  { key: 'channel', label: 'Kanal' },
-  { key: 'total', label: 'Total', sortable: true, align: 'right' },
-  { key: 'fulfillment', label: 'Pengiriman', width: '150px' },
-  { key: 'payment', label: 'Pembayaran' },
-  { key: 'status', label: 'Status' },
-  { key: 'actions', label: 'Aksi', align: 'right', width: '80px' },
+  { key: 'id', label: 'Faktur', sortable: true, sortType: 'text', hideable: false },
+  { key: 'customer', label: 'Pelanggan', sortable: true, sortType: 'text' },
+  {
+    key: 'channel',
+    label: 'Kanal',
+    sortable: true,
+    sortType: 'text',
+    sortValue: (row) => channelLabels[row.channel],
+    exportValue: (row) => channelLabels[row.channel],
+  },
+  {
+    key: 'total',
+    label: 'Total',
+    sortable: true,
+    sortType: 'number',
+    align: 'right',
+    ascLabel: 'Total terkecil',
+    descLabel: 'Total terbesar',
+  },
+  {
+    key: 'fulfillment',
+    label: 'Pengiriman',
+    sortable: true,
+    sortType: 'number',
+    width: '136px',
+    ascLabel: 'Progres terendah',
+    descLabel: 'Progres tertinggi',
+    exportValue: (row) => `${row.fulfillment}%`,
+  },
+  {
+    key: 'payment',
+    label: 'Pembayaran',
+    sortable: true,
+    sortType: 'status',
+    statusOrder: { Paid: 0, Pending: 1, Refunded: 2 },
+    exportValue: (row) => paymentLabels[row.payment],
+  },
+  {
+    key: 'status',
+    label: 'Status',
+    sortable: true,
+    sortType: 'status',
+    statusOrder: { Processing: 0, Shipped: 1, Completed: 2, Refunded: 3, Cancelled: 4 },
+    exportValue: (row) => statusLabel(row.status),
+  },
+  { key: 'actions', label: 'Aksi', align: 'right', width: '92px', pinned: 'right', exportable: false },
+]
+
+const extraSortOptions: TableSortOption<Order>[] = [
+  {
+    key: 'date',
+    label: 'Tanggal',
+    sortType: 'date',
+    ascLabel: 'Tanggal terlama',
+    descLabel: 'Tanggal terbaru',
+  },
+]
+
+const tableFilters: TableFilterConfig<Order>[] = [
+  {
+    key: 'total',
+    label: 'Rentang Total (Rp)',
+    type: 'number-range',
+    minPlaceholder: 'Min Rp',
+    maxPlaceholder: 'Maks Rp',
+  },
 ]
 
 function rowActions(order: Order): DropdownItem[] {
@@ -351,19 +414,23 @@ function handleBulkDelete(rows: Order[]) {
   toast.error('Pesanan Dihapus', `${rows.length} pesanan dihapus dari daftar.`)
 }
 
+function handleOrderReorder(orderedIds: PropertyKey[]) {
+  orders.value = applySubsetRowOrder(orders.value, orderedIds, (order) => order.id)
+}
+
 </script>
 
 <template>
   <div class="space-y-4">
     <!-- Header -->
-    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div>
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+      <div class="min-w-0 flex-1">
         <h1>Pesanan dan faktur</h1>
         <p class="mt-0.5 text-sm text-[var(--text-muted)]">
           Data contoh Oktober 2026. Perubahan berlaku selama halaman belum dimuat ulang.
         </p>
       </div>
-      <div class="flex flex-wrap items-center gap-2.5">
+      <div class="flex shrink-0 flex-wrap items-center gap-2">
         <UiButton size="sm" @click="channelFilter = 'ALL'; activeStatus = 'ALL'; resetDateRange()">Atur ulang filter</UiButton>
         <UiButton variant="primary" size="sm" :disabled="!orders.length" @click="openDetail(orders[0])">
           Faktur terbaru
@@ -371,10 +438,10 @@ function handleBulkDelete(rows: Order[]) {
       </div>
     </div>
 
-    <dl class="card card-bordered grid grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-4 p-4 sm:p-5">
-      <div v-for="(value, label) in { Terbayar: formatIDR(paidRevenue), Diproses: processingCount, Dikirim: shippedCount, Pengembalian: formatIDR(refundedTotal) }" :key="label">
+    <dl class="card card-bordered grid grid-cols-1 gap-4 p-4 min-[380px]:grid-cols-2 sm:p-5 lg:grid-cols-4">
+      <div v-for="(value, label) in { Terbayar: formatIDR(paidRevenue), Diproses: processingCount, Dikirim: shippedCount, Pengembalian: formatIDR(refundedTotal) }" :key="label" class="min-w-0">
         <dt class="metric-label">{{ label }}</dt>
-        <dd class="metric-value mt-1">{{ value }}</dd>
+        <dd class="metric-value mt-1 truncate">{{ value }}</dd>
       </div>
     </dl>
 
@@ -401,8 +468,10 @@ function handleBulkDelete(rows: Order[]) {
           </button>
         </div>
 
-        <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
-          <UiSelect v-model="channelFilter" :options="channelOptions" :clearable="false" label="Kanal Penjualan" />
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
+          <div class="sm:col-span-2 lg:col-span-1">
+            <UiSelect v-model="channelFilter" :options="channelOptions" :clearable="false" label="Kanal Penjualan" />
+          </div>
           <UiDatePicker v-model="dateFrom" label="Dari Tanggal" />
           <UiDatePicker v-model="dateTo" label="Sampai Tanggal" />
         </div>
@@ -422,9 +491,15 @@ function handleBulkDelete(rows: Order[]) {
       class="orders-table"
       :columns="columns"
       :items="filteredOrders"
+      :extra-sort-options="extraSortOptions"
+      :filters="tableFilters"
+      preferences-key="orders"
+      draggable-rows
       :initial-page-size="5"
       :page-size-options="[5, 10, 25]"
       export-title="Laporan pesanan dan faktur Tinkit"
+      export-filename="tinkit-pesanan"
+      @reorder="handleOrderReorder"
       @bulk-delete="handleBulkDelete"
     >
       <template #cell-id="{ item }">
@@ -439,12 +514,14 @@ function handleBulkDelete(rows: Order[]) {
           <UiAvatar :name="item.customer" variant="primary" size="sm" />
           <div class="min-w-0">
             <p class="whitespace-nowrap text-sm font-semibold text-base-content">{{ item.customer }}</p>
-            <p class="max-w-[180px] truncate text-xs text-theme-muted" :title="item.email">{{ item.email }}</p>
+            <p class="max-w-[140px] truncate text-xs text-theme-muted xl:max-w-[180px]" :title="item.email">{{ item.email }}</p>
           </div>
         </div>
       </template>
 
-      <template #cell-channel="{ item }">{{ channelLabels[item.channel] }}</template>
+      <template #cell-channel="{ item }">
+        <span class="whitespace-nowrap">{{ channelLabels[item.channel] }}</span>
+      </template>
       <template #cell-total="{ value }">
         <span class="whitespace-nowrap font-mono text-[13px] font-medium">{{ formatIDR(Number(value)) }}</span>
       </template>
@@ -456,12 +533,12 @@ function handleBulkDelete(rows: Order[]) {
             :variant="item.fulfillment >= 100 ? 'success' : item.fulfillment >= 60 ? 'info' : 'warning'"
             size="xs"
           />
-          <p class="max-w-32 truncate text-xs text-theme-muted" :title="item.tracking">{{ item.tracking }}</p>
+          <p class="max-w-[120px] truncate text-xs text-theme-muted" :title="item.tracking">{{ item.tracking }}</p>
         </div>
       </template>
 
       <template #cell-payment="{ item }">
-        {{ paymentLabels[item.payment] }}
+        <span class="whitespace-nowrap">{{ paymentLabels[item.payment] }}</span>
       </template>
 
       <template #cell-status="{ value }">
@@ -637,6 +714,14 @@ function handleBulkDelete(rows: Order[]) {
 
 <style scoped>
 @media (max-width: 1410px) {
-  .orders-table :deep(.table :is(th, td)) { padding-inline: 0.5rem; }
+  .orders-table :deep(.table :is(th, td)) {
+    padding-inline: 0.625rem;
+  }
+  .orders-table :deep(.table :is(th, td):first-child) {
+    padding-left: 1rem;
+  }
+  .orders-table :deep(.table :is(th, td):last-child) {
+    padding-right: 1rem;
+  }
 }
 </style>

@@ -535,7 +535,7 @@ onUnmounted(() => {
     </UiAlert>
 
     <!-- Main Tabs -->
-    <UiTabs v-model="activeTab" :items="tabs" variant="attached">
+    <UiTabs v-model="activeTab" :items="tabs" label="Laporan analitik" variant="attached">
       <!-- SUMMARY -->
       <template #summary>
         <div class="space-y-5">

@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
 import { PRODUCTS, type Product, type ProductStatus } from '@/data/products'
+import { applySubsetRowOrder } from '@/utils/table'
 
 export interface ProductDraft {
   name: string
@@ -108,6 +109,10 @@ export const useProductStore = defineStore('tinkit-products', () => {
     products.value = products.value.filter((product) => !ids.includes(product.id))
   }
 
+  function reorderProducts(orderedIds: PropertyKey[]) {
+    products.value = applySubsetRowOrder(products.value, orderedIds, (product) => product.id)
+  }
+
   return {
     products,
     findProduct,
@@ -117,5 +122,6 @@ export const useProductStore = defineStore('tinkit-products', () => {
     duplicateProduct,
     archiveProduct,
     removeProducts,
+    reorderProducts,
   }
 })

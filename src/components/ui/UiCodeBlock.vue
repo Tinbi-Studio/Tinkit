@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, onUnmounted } from 'vue'
 import hljs from 'highlight.js/lib/common'
 import {
   Check,
@@ -36,7 +36,11 @@ const props = withDefaults(defineProps<UiCodeBlockProps>(), {
 })
 
 const copied = ref(false)
+const copyFailed = ref(false)
 let copyTimeout: ReturnType<typeof setTimeout> | null = null
+onUnmounted(() => {
+  if (copyTimeout) clearTimeout(copyTimeout)
+})
 
 // Language icon helper
 const langIcon = computed(() => {
@@ -56,7 +60,7 @@ const langIcon = computed(() => {
   if (['c', 'cpp', 'csharp', 'cs'].includes(lang)) {
     return Hash
   }
-  if (['html', 'xml', 'svg'].includes(lang)) {
+  if (['html', 'xml', 'svg', 'vue'].includes(lang)) {
     return Code2
   }
   return FileCode
@@ -89,6 +93,7 @@ const langLabel = computed(() => {
     yaml: 'YAML',
     yml: 'YAML',
     html: 'HTML',
+    vue: 'Vue',
     css: 'CSS',
     scss: 'SCSS',
     php: 'PHP',
@@ -112,7 +117,7 @@ const rawLines = computed(() => {
 
 const highlightedLines = computed(() => {
   const code = (props.code || '').trimEnd()
-  const lang = props.language?.toLowerCase() || 'plaintext'
+  const lang = props.language === 'vue' ? 'html' : props.language.toLowerCase()
 
   try {
     let highlighted = ''
@@ -136,15 +141,20 @@ const highlightedLines = computed(() => {
   }
 })
 
-function copyCode() {
-  if (!navigator.clipboard) return
-  navigator.clipboard.writeText(props.code)
-  copied.value = true
-
+async function copyCode() {
   if (copyTimeout) clearTimeout(copyTimeout)
+  copied.value = false
+  copyFailed.value = false
+  try {
+    await navigator.clipboard.writeText(props.code)
+    copied.value = true
+  } catch {
+    copyFailed.value = true
+  }
   copyTimeout = setTimeout(() => {
     copied.value = false
-  }, 2000)
+    copyFailed.value = false
+  }, 3000)
 }
 </script>
 
@@ -196,6 +206,7 @@ function copyCode() {
       </div>
     </div>
 
+    <p v-if="copyFailed" role="alert" class="px-4 pt-3">Pilih teks kode lalu salin secara manual. Browser tidak mengizinkan penyalinan otomatis.</p>
     <!-- Code Content Container with Line Numbers -->
     <div
       class="overflow-auto scrollbar-thin select-text py-3"

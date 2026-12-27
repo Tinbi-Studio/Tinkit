@@ -1,8 +1,13 @@
 import tinkitSymbol from '@/assets/brand/tinkit-symbol-ink.png?inline'
 
-export interface ExportColumn {
+export interface ExportColumn<T = Record<string, any>> {
   key: string
   label: string
+  value?: (row: T) => unknown
+}
+
+function resolveExportValue<T extends Record<string, any>>(col: ExportColumn<T>, row: T): unknown {
+  return col.value ? col.value(row) : row[col.key]
 }
 
 export function csvCell(value: unknown): string {
@@ -24,14 +29,14 @@ function escapeHtml(value: unknown): string {
  * 1. Export data to CSV (.csv) with UTF-8 BOM so Excel opens Indonesian characters cleanly
  */
 export function exportToCSV<T extends Record<string, any>>(
-  columns: ExportColumn[],
+  columns: ExportColumn<T>[],
   rows: T[],
   filename = 'tinkit-export',
 ) {
   if (!rows.length) return
 
   const headerLine = columns.map(c => csvCell(c.label)).join(',')
-  const dataLines = rows.map(row => columns.map(col => csvCell(row[col.key])).join(','))
+  const dataLines = rows.map(row => columns.map(col => csvCell(resolveExportValue(col, row))).join(','))
 
   const csvString = '\uFEFF' + [headerLine, ...dataLines].join('\r\n')
   const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' })
@@ -39,7 +44,7 @@ export function exportToCSV<T extends Record<string, any>>(
 }
 
 export async function exportToXLSX<T extends Record<string, any>>(
-  columns: ExportColumn[],
+  columns: ExportColumn<T>[],
   rows: T[],
   options?: {
     filename?: string
@@ -54,8 +59,8 @@ export async function exportToXLSX<T extends Record<string, any>>(
     [{ value: options?.title ?? 'Tinkit', fontWeight: 'bold', columnSpan: columns.length }],
     columns.map(col => ({ value: col.label, backgroundColor: '#222831', textColor: '#FFFFFF' })),
     ...rows.map(row => columns.map(col => {
-      const value = row[col.key]
-      return Number.isFinite(value) ? Number(value) : String(value ?? '')
+      const value = resolveExportValue(col, row)
+      return typeof value === 'number' && Number.isFinite(value) ? value : String(value ?? '')
     })),
   ], {
     sheet: options?.sheetName ?? 'Data Export',
@@ -68,7 +73,7 @@ export async function exportToXLSX<T extends Record<string, any>>(
  * 3. Export data to PDF (Opens a clean, print-ready Enterprise PDF Report view & triggers Save as PDF)
  */
 export function exportToPDF<T extends Record<string, any>>(
-  columns: ExportColumn[],
+  columns: ExportColumn<T>[],
   rows: T[],
   options?: {
     title?: string
@@ -90,7 +95,7 @@ export function exportToPDF<T extends Record<string, any>>(
     .map(
       (row) =>
         `<tr>${columns
-          .map((c) => `<td>${escapeHtml(row[c.key])}</td>`)
+          .map((c) => `<td>${escapeHtml(resolveExportValue(c, row))}</td>`)
           .join('')}</tr>`,
     )
     .join('')

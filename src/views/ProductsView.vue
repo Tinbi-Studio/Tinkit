@@ -34,7 +34,7 @@ import {
   type Product,
   type ProductStatus,
 } from '@/data/products'
-import type { TableColumn } from '@/types/table'
+import type { TableColumn, TableFilterConfig } from '@/types/table'
 
 const toast = useToast()
 const router = useRouter()
@@ -102,13 +102,61 @@ function resetFilters() {
 }
 
 const columns: TableColumn<Product>[] = [
-  { key: 'name', label: 'Produk', sortable: true, width: '300px' },
-  { key: 'category', label: 'Kategori', sortable: true },
-  { key: 'price', label: 'Harga', sortable: true, align: 'right' },
-  { key: 'stock', label: 'Stok', sortable: true, width: '170px' },
-  { key: 'rating', label: 'Rating', sortable: true, align: 'center' },
-  { key: 'status', label: 'Status', align: 'center' },
-  { key: 'actions', label: 'Aksi', align: 'right', width: '80px' },
+  { key: 'name', label: 'Produk', sortable: true, sortType: 'text', hideable: false },
+  { key: 'category', label: 'Kategori', sortable: true, sortType: 'text' },
+  {
+    key: 'price',
+    label: 'Harga',
+    sortable: true,
+    sortType: 'number',
+    align: 'right',
+    ascLabel: 'Harga termurah',
+    descLabel: 'Harga termahal',
+  },
+  {
+    key: 'stock',
+    label: 'Stok',
+    sortable: true,
+    sortType: 'number',
+    width: '150px',
+    ascLabel: 'Stok terkecil',
+    descLabel: 'Stok terbesar',
+  },
+  {
+    key: 'rating',
+    label: 'Rating',
+    sortable: true,
+    sortType: 'number',
+    align: 'center',
+    ascLabel: 'Rating terendah',
+    descLabel: 'Rating tertinggi',
+  },
+  {
+    key: 'status',
+    label: 'Status',
+    sortable: true,
+    sortType: 'status',
+    align: 'center',
+    statusOrder: { Active: 0, Draft: 1, Archived: 2 },
+  },
+  { key: 'actions', label: 'Aksi', align: 'right', width: '92px', pinned: 'right', exportable: false },
+]
+
+const tableFilters: TableFilterConfig<Product>[] = [
+  {
+    key: 'price',
+    label: 'Rentang Harga (Rp)',
+    type: 'number-range',
+    minPlaceholder: 'Min Rp',
+    maxPlaceholder: 'Maks Rp',
+  },
+  {
+    key: 'stock',
+    label: 'Rentang Stok',
+    type: 'number-range',
+    minPlaceholder: 'Min stok',
+    maxPlaceholder: 'Maks stok',
+  },
 ]
 
 const statusVariant: Record<ProductStatus, 'success' | 'warning' | 'neutral'> = {
@@ -189,14 +237,14 @@ function goToCreate() {
 <template>
   <div class="space-y-6">
     <!-- Page Header -->
-    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div>
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+      <div class="min-w-0 flex-1">
         <h4 class="text-xl font-bold text-[var(--text)]">Product Catalog</h4>
         <p class="mt-0.5 text-sm text-[var(--text-muted)]">
           Kelola katalog, harga, stok, dan status publikasi seluruh SKU toko.
         </p>
       </div>
-      <div class="flex flex-wrap items-center gap-2.5">
+      <div class="flex shrink-0 flex-wrap items-center gap-2">
         <UiButton variant="ghost" size="sm" class="border border-base-300" @click="syncCatalog">
           <UiSpinner v-if="syncing" size="xs" />
           <RefreshCw v-else class="h-4 w-4" />
@@ -271,7 +319,7 @@ function goToCreate() {
         </UiTooltip>
       </template>
 
-      <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
         <UiSelect v-model="categoryFilter" :options="categoryOptions" label="Kategori" />
         <UiSelect v-model="statusFilter" :options="statusOptions" label="Status" />
         <UiSelect v-model="stockFilter" :options="stockOptions" label="Ketersediaan Stok" />
@@ -300,9 +348,14 @@ function goToCreate() {
     <UiDataTable
       :columns="columns"
       :items="filteredProducts"
+      :filters="tableFilters"
+      preferences-key="products"
+      draggable-rows
       :initial-page-size="5"
       :page-size-options="[5, 10, 25]"
-      export-title="Tinkit Product Catalog Report"
+      export-title="Laporan katalog produk Tinkit"
+      export-filename="tinkit-produk"
+      @reorder="(ids) => store.reorderProducts(ids)"
       @bulk-delete="handleBulkDelete"
     >
       <template #toolbar-right>
@@ -312,7 +365,7 @@ function goToCreate() {
       </template>
 
       <template #cell-name="{ item }">
-        <div class="flex items-center gap-3">
+        <div class="flex min-w-[200px] max-w-[260px] items-center gap-3">
           <div class="h-11 w-11 shrink-0 overflow-hidden rounded-btn border border-base-300 bg-base-200">
             <img :src="item.image" :alt="item.name" class="h-full w-full object-cover" loading="lazy" />
           </div>

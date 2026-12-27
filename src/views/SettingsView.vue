@@ -696,7 +696,7 @@ onUnmounted(() => {
       </div>
     </div>
 
-    <UiTabs v-model="activeTab" :items="tabs" variant="pills" full-width>
+    <UiTabs v-model="activeTab" :items="tabs" label="Pengaturan" variant="pills" full-width>
       <!-- GENERAL -->
       <template #general>
         <div class="space-y-5">

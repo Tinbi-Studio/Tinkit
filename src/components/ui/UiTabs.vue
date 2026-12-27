@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, useId, watchPostEffect } from 'vue'
 import type { ColorVariant } from '@/types/theme'
 
 export interface TabItem {
@@ -17,6 +17,7 @@ export interface UiTabsProps {
   variant?: 'attached' | 'pills' | 'underline' | 'boxed'
   size?: 'sm' | 'md' | 'lg'
   fullWidth?: boolean
+  label?: string
 }
 
 const props = withDefaults(defineProps<UiTabsProps>(), {
@@ -24,6 +25,7 @@ const props = withDefaults(defineProps<UiTabsProps>(), {
   variant: 'attached',
   size: 'md',
   fullWidth: false,
+  label: 'Bagian',
 })
 
 const emit = defineEmits<{
@@ -31,183 +33,162 @@ const emit = defineEmits<{
   change: [id: string | number]
 }>()
 
-const activeTabId = computed({
-  get() {
-    if (props.modelValue !== undefined) return props.modelValue
-    return props.items[0]?.id
-  },
-  set(val: string | number) {
-    emit('update:modelValue', val)
-    emit('change', val)
-  },
+const uid = useId()
+const tabList = ref<HTMLElement>()
+const localId = ref<string | number>()
+const activeTabId = computed(() => {
+  const selected = props.modelValue ?? localId.value
+  return props.items.find(item => !item.disabled && item.id === selected)?.id
+    ?? props.items.find(item => !item.disabled)?.id
+})
+
+// Keep the selected label visible without moving the page vertically.
+watchPostEffect(() => {
+  const list = tabList.value
+  if (!list || activeTabId.value === undefined) return
+  const active = list.querySelector<HTMLElement>('[aria-selected="true"]')
+  if (!active || list.scrollWidth <= list.clientWidth) return
+  const bounds = list.getBoundingClientRect()
+  const tab = active.getBoundingClientRect()
+  if (tab.left < bounds.left) list.scrollLeft += tab.left - bounds.left
+  else if (tab.right > bounds.right) list.scrollLeft += tab.right - bounds.right
 })
 
 function selectTab(item: TabItem) {
-  if (item.disabled) return
-  activeTabId.value = item.id
+  if (item.disabled || item.id === activeTabId.value) return
+  localId.value = item.id
+  emit('update:modelValue', item.id)
+  emit('change', item.id)
 }
 
-const sizeClasses = computed(() => {
-  switch (props.size) {
-    case 'sm':
-      return {
-        tab: 'h-9 text-xs gap-1.5',
-        icon: 'h-3.5 w-3.5',
-        content: 'p-3 text-xs',
-      }
-    case 'lg':
-      return {
-        tab: 'h-[3.25rem] text-base gap-2.5',
-        icon: 'h-5 w-5',
-        content: 'p-6 text-sm',
-      }
-    case 'md':
-    default:
-      return {
-        tab: 'h-11 text-sm gap-2',
-        icon: 'h-4 w-4',
-        content: 'p-5 text-sm',
-      }
-  }
-})
-
-// Boxed and underline tabs use tighter horizontal padding/gaps so the strip
-// does not spread labels far apart.
-const tabPadding = computed(() => {
-  const compact = props.variant === 'boxed' || props.variant === 'underline'
-  if (props.size === 'sm') return compact ? 'px-2.5' : 'px-3'
-  if (props.size === 'lg') return compact ? 'px-3.5' : 'px-6'
-  return compact ? 'px-3' : 'px-4'
-})
-
-// Header & Tab styling per variant
-const headerContainerClasses = computed(() => {
-  switch (props.variant) {
-    case 'attached':
-      return 'flex items-stretch -mb-px rounded-t-box border-b border-[var(--border)] overflow-x-auto scrollbar-none'
-    case 'underline':
-      return 'flex items-stretch gap-0 border-b border-[var(--border)] overflow-x-auto scrollbar-none'
-    case 'boxed':
-      return 'inline-flex items-stretch gap-0.5 p-1 rounded-btn bg-base-300/60 border border-[var(--border)] overflow-x-auto max-w-full'
-    case 'pills':
-    default:
-      return 'flex items-center gap-2 overflow-x-auto scrollbar-none'
-  }
-})
-
-function getTabButtonClasses(item: TabItem) {
-  const isActive = activeTabId.value === item.id
-
-  if (props.variant === 'attached') {
-    return [
-      'relative font-medium transition-all select-none border-t border-r first:border-l border-[var(--border)] -mr-px cursor-pointer',
-      sizeClasses.value.tab,
-      tabPadding.value,
-      props.fullWidth ? 'flex-1 justify-center' : '',
-      isActive
-        ? 'bg-[var(--surface-card)] text-[var(--accent)] font-bold shadow-[inset_0_2px_0_var(--accent)] !border-b-transparent z-10'
-        : 'bg-transparent text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)]',
-      item.disabled ? 'opacity-40 pointer-events-none' : '',
-    ]
-  }
-
-  if (props.variant === 'underline') {
-    return [
-      'relative font-medium border-b-2 -mb-px transition-colors select-none cursor-pointer',
-      sizeClasses.value.tab,
-      tabPadding.value,
-      props.fullWidth ? 'flex-1 justify-center' : '',
-      isActive
-        ? 'border-primary text-primary font-bold'
-        : 'border-transparent text-base-content/70 hover:text-base-content hover:border-base-300',
-      item.disabled ? 'opacity-40 pointer-events-none' : '',
-    ]
-  }
-
-  if (props.variant === 'boxed') {
-    return [
-      'rounded-btn font-medium transition-all select-none cursor-pointer',
-      sizeClasses.value.tab,
-      tabPadding.value,
-      props.fullWidth ? 'flex-1 justify-center' : '',
-      isActive
-        ? 'bg-primary text-primary-content font-semibold shadow-none'
-        : 'text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)]',
-      item.disabled ? 'opacity-40 pointer-events-none' : '',
-    ]
-  }
-
-  // pills (default)
-  return [
-    'rounded-btn font-medium transition-all select-none cursor-pointer',
-    sizeClasses.value.tab,
-    tabPadding.value,
-    props.fullWidth ? 'flex-1 justify-center' : '',
-    isActive
-      ? 'bg-primary text-primary-content font-semibold shadow-none'
-      : 'bg-transparent text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]',
-    item.disabled ? 'opacity-40 pointer-events-none' : '',
-  ]
+function moveFocus(event: KeyboardEvent) {
+  const list = event.currentTarget as HTMLElement
+  const enabled = Array.from(list.querySelectorAll<HTMLButtonElement>('[role="tab"]:enabled'))
+  const index = enabled.indexOf(event.target as HTMLButtonElement)
+  if (index < 0) return
+  const step = event.key === 'ArrowRight' ? 1 : -1
+  const next = event.key === 'Home' ? 0 : event.key === 'End' ? enabled.length - 1
+    : (index + step + enabled.length) % enabled.length
+  enabled[next].focus()
+  enabled[next].click()
 }
-
-const contentContainerClasses = computed(() => {
-  if (props.variant === 'attached') {
-    return 'rounded-b-box border-x border-b border-[var(--border)] bg-[var(--surface-card)] shadow-none'
-  }
-  return 'mt-3'
-})
 </script>
 
 <template>
-  <div class="w-full">
-    <!-- Tab Navigation Bar -->
-    <div :class="headerContainerClasses" role="tablist">
+  <div class="ui-tabs w-full min-w-0" :class="[`tabs-${variant}`, `tabs-${size}`, { stretch: fullWidth }]">
+    <div ref="tabList" role="tablist" :aria-label="label" class="tab-list" @keydown.left.right.home.end.prevent="moveFocus">
       <button
-        v-for="item in items"
+        v-for="(item, index) in items"
+        :id="`${uid}-tab-${index}`"
         :key="item.id"
         type="button"
         role="tab"
+        :tabindex="activeTabId === item.id ? 0 : -1"
         :aria-selected="activeTabId === item.id"
-        :aria-disabled="item.disabled"
+        :aria-controls="`${uid}-panel-${index}`"
         :disabled="item.disabled"
-        class="inline-flex items-center"
-        :class="getTabButtonClasses(item)"
+        class="tab-trigger inline-flex shrink-0 items-center justify-center whitespace-nowrap font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45"
         @click="selectTab(item)"
       >
-        <component
-          :is="item.icon"
-          v-if="item.icon"
-          class="shrink-0"
-          :class="sizeClasses.icon"
-        />
-
+        <component v-if="item.icon" :is="item.icon" class="tab-icon" aria-hidden="true" />
         <slot :name="`tab-${item.id}`" :item="item" :is-active="activeTabId === item.id">
-          <span>{{ item.label }}</span>
+          {{ item.label }}
         </slot>
-
-        <span
-          v-if="item.badge !== undefined"
-          class="badge badge-xs font-semibold shrink-0"
-          :class="item.badgeVariant ? `badge-${item.badgeVariant}` : 'badge-ghost'"
-        >
+        <span v-if="item.badge !== undefined" class="badge badge-soft badge-xs font-semibold"
+          :class="item.badgeVariant ? `badge-${item.badgeVariant}` : 'bg-base-content/5'">
           {{ item.badge }}
         </span>
       </button>
     </div>
 
-    <!-- Tab Panels Container (Directly attached when variant='attached') -->
-    <div :class="contentContainerClasses">
-      <div
-        v-for="item in items"
-        v-show="activeTabId === item.id"
-        :key="item.id"
-        role="tabpanel"
-        :class="sizeClasses.content"
-      >
-        <slot :name="item.id" :item="item">
-          <slot :item="item" />
-        </slot>
-      </div>
+    <div
+      v-for="(item, index) in items"
+      v-show="activeTabId === item.id"
+      :id="`${uid}-panel-${index}`"
+      :key="item.id"
+      class="tab-panel min-w-0 text-sm"
+      role="tabpanel"
+      :aria-labelledby="`${uid}-tab-${index}`"
+      tabindex="0"
+    >
+      <slot :name="item.id" :item="item">
+        <slot :item="item" />
+      </slot>
     </div>
   </div>
 </template>
+
+<style scoped>
+.ui-tabs {
+  --gap: 1rem;
+  --height: 2.625rem;
+  --pad: .875rem;
+  --type: .875rem;
+}
+.tabs-sm { --gap: .75rem; --height: 2.25rem; --pad: .5rem; --type: .8125rem; }
+.tabs-lg { --gap: 1.25rem; --height: 3rem; --pad: 1rem; --type: 1rem; }
+.tab-list {
+  display: flex;
+  align-items: stretch;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  gap: .25rem;
+}
+.tab-trigger {
+  min-height: var(--height);
+  padding-inline: var(--pad);
+  font-size: var(--type);
+  gap: .45em;
+  color: var(--text-muted);
+  position: relative;
+  outline-offset: -3px;
+  border-radius: var(--rounded-btn);
+}
+.tab-icon { flex-shrink: 0; width: 1.15em; height: 1.15em; }
+.tab-trigger:enabled:hover { color: var(--text); background: var(--surface-hover); }
+.tab-trigger[aria-selected=true] { font-weight: 600; color: rgb(var(--p-ink)); }
+.stretch > .tab-list > .tab-trigger { flex: 1 0 auto; }
+.tab-panel { padding-top: var(--gap); outline-offset: -2px; }
+:is(.tabs-underline, .tabs-attached) > .tab-list { gap: 0; border-bottom: 1px solid var(--border); }
+:is(.tabs-underline, .tabs-attached) > .tab-list > .tab-trigger { border-radius: var(--rounded-box) var(--rounded-box) 0 0; }
+.tabs-underline > .tab-list > .tab-trigger[aria-selected=true]::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: rgb(var(--p));
+}
+.tabs-attached {
+  border-radius: var(--rounded-box);
+  border: 1px solid var(--border);
+  background: var(--surface-card);
+}
+.tabs-attached > .tab-list {
+  border-radius: var(--rounded-box) var(--rounded-box) 0 0;
+  background: color-mix(in srgb, var(--surface-card) 96%, var(--text));
+}
+.tabs-attached > .tab-list > .tab-trigger[aria-selected=true] {
+  background: var(--surface-card);
+  color: rgb(var(--p-ink));
+}
+.tabs-attached > .tab-list > .tab-trigger[aria-selected=true]::before {
+  content: '';
+  position: absolute;
+  inset: 0 var(--pad) auto;
+  height: 2px;
+  background: rgb(var(--p));
+}
+.tabs-attached > .tab-panel { padding: var(--gap); }
+.tabs-boxed > .tab-list {
+  width: fit-content;
+  gap: .125rem;
+  padding: .25rem;
+  background: color-mix(in srgb, var(--surface-card) 92%, var(--text));
+  border-radius: var(--rounded-box);
+}
+.tabs-boxed.stretch > .tab-list { width: 100%; }
+.tabs-boxed > .tab-list > .tab-trigger[aria-selected=true] { color: var(--text); background: var(--surface-card); }
+.tabs-pills > .tab-list > .tab-trigger[aria-selected=true] { color: rgb(var(--pc)); background: rgb(var(--p)); }
+.tabs-pills > .tab-list > .tab-trigger[aria-selected=true] .badge { color: inherit; background: rgb(var(--pc) / .14); }
+</style>

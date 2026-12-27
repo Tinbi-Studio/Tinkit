@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, nextTick } from 'vue'
 import type { ColorVariant } from '@/types/theme'
 
 export interface UiTooltipProps {
@@ -17,12 +17,16 @@ const props = withDefaults(defineProps<UiTooltipProps>(), {
 
 const isVisible = ref(false)
 const triggerRef = ref<HTMLElement | null>(null)
+const tooltipRef = ref<HTMLElement | null>(null)
 const coords = ref({ top: 0, left: 0 })
 
 function updateCoords() {
   if (!triggerRef.value) return
   const rect = triggerRef.value.getBoundingClientRect()
-  
+  const vw = window.innerWidth
+  const padding = 8
+  const tipWidth = tooltipRef.value?.offsetWidth ?? 0
+
   if (props.position === 'right') {
     coords.value = {
       top: rect.top + rect.height / 2,
@@ -34,24 +38,28 @@ function updateCoords() {
       left: rect.left - 8,
     }
   } else if (props.position === 'bottom') {
+    const center = rect.left + rect.width / 2
+    const half = tipWidth / 2
     coords.value = {
       top: rect.bottom + 8,
-      left: rect.left + rect.width / 2,
+      left: tipWidth ? Math.min(Math.max(center, padding + half), vw - padding - half) : center,
     }
   } else {
-    // top
+    const center = rect.left + rect.width / 2
+    const half = tipWidth / 2
     coords.value = {
       top: rect.top - 8,
-      left: rect.left + rect.width / 2,
+      left: tipWidth ? Math.min(Math.max(center, padding + half), vw - padding - half) : center,
     }
   }
 }
 
 function show() {
+  isVisible.value = true
   if (props.teleport) {
     updateCoords()
+    nextTick(updateCoords)
   }
-  isVisible.value = true
 }
 
 function hide() {
@@ -123,6 +131,7 @@ const variantClasses = computed(() => {
       >
         <div
           v-if="isVisible && text"
+          ref="tooltipRef"
           role="tooltip"
           class="pointer-events-none fixed z-[var(--z-tooltip)] whitespace-nowrap rounded-btn px-2.5 py-1.5 text-[11px] font-semibold"
           :class="[positionClasses, variantClasses]"

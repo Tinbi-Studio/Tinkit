@@ -2,6 +2,13 @@
 
 ## Belum dirilis
 
+- Halaman Komponen kini memuat 33 contoh dalam enam kategori. Cari komponen, buka pratinjau atau kode Vue, dan salin tautan ke contoh tertentu. Setiap entri menyertakan cara pakai dan referensi API utama.
+- Tab memakai satu jarak konten sesuai ukuran. Tab dan accordion mendukung navigasi panah, Home, dan End. Accordion membungkus judul panjang agar tetap terbaca di panel sempit.
+- Halaman masuk dan pratinjau kesalahan 403, 404, serta 500 memakai ilustrasi sesuai tema. Kode kesalahan mengikuti URL. Alur masuk dan pendaftaran tetap berupa demo.
+- Email mempertahankan folder dan pencarian saat membuka pesan. Pengguna dapat melanjutkan draf, menyimpan Cc serta metadata lampiran, dan mengirim ke folder Terkirim dalam simulasi lokal.
+- Editor teks menampilkan format aktif, panel tautan, undo dan redo, serta pilihan menempel sebagai teks biasa. Perpindahan antara tampilan visual dan sumber HTML mempertahankan isi yang diizinkan.
+- DataTable mendukung pengurutan beberapa kolom, filter, preferensi kolom, pengaturan urutan baris, serta paginasi sisi server. Lihat [panduan integrasi](docs/integrasi.md) untuk kontrak data dan batasan ekspor.
+
 - Dasbor menyelaraskan total pembayaran, grafik, progres target, dan laporan dengan periode pilihan serta pengembalian dana. Grafik harian bisa ditelusuri dengan keyboard.
 - Tema Tinkit Studio memakai aksen biru, tipografi judul yang lebih jelas, dan kartu tanpa bayangan bawaan. Tampilan pesanan, pengguna, analitik, serta Theme Studio ikut diperbarui.
 - Sidebar mengelompokkan Produk, Komunikasi, Proyek, Akun, dan Halaman contoh dalam submenu. Saat sidebar diringkas, submenu tampil di panel samping. Pencarian tetap menjangkau setiap halaman.

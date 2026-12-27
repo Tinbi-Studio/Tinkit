@@ -10,6 +10,9 @@ export interface MailAttachment {
   name: string
   size: string
   type: 'pdf' | 'image' | 'sheet' | 'doc'
+  sizeBytes?: number
+  mimeType?: string
+  url?: string
 }
 
 export interface MailMessage {
@@ -17,6 +20,7 @@ export interface MailMessage {
   folder: MailFolder
   from: MailParticipant
   to: MailParticipant[]
+  cc: MailParticipant[]
   subject: string
   preview: string
   body: string
@@ -28,8 +32,10 @@ export interface MailMessage {
 }
 
 export interface MailDraft {
+  id?: string
   to: string[]
   cc: string[]
   subject: string
   body: string
+  attachments?: MailAttachment[]
 }

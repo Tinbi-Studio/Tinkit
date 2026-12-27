@@ -41,8 +41,8 @@ const router = createRouter({
       name: 'components',
       component: ComponentsView,
       meta: {
-        title: 'Katalog komponen',
-        subtitle: 'Katalog 20+ komponen semantik modular di atas murni Tailwind CSS',
+        title: 'Dokumentasi komponen',
+        subtitle: 'Contoh interaktif, kode Vue, dan referensi API',
       },
     },
     {
@@ -189,7 +189,7 @@ const router = createRouter({
       name: 'login',
       component: LoginView,
       meta: {
-        title: 'Authentication — Sign In & Register',
+        title: 'Masuk atau daftar',
         layout: 'blank',
       },
     },
@@ -198,8 +198,8 @@ const router = createRouter({
       name: 'error',
       component: ErrorView,
       meta: {
-        title: 'Error Pages Showcase (403, 404, 500)',
-        subtitle: 'Tampilan halaman status HTTP Error 403, 404, dan 500',
+        title: 'Halaman kesalahan',
+        subtitle: 'Pratinjau kesalahan 403, 404, dan 500',
       },
     },
     {

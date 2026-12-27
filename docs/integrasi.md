@@ -9,12 +9,17 @@ Tinkit 0.2.0 adalah template Vue 3 berbasis source. Pertahankan router, identita
 3. Impor komponen yang diperlukan dari `src/components/ui` beserta tipe dan utilitas yang diimpor komponen tersebut. Untuk Theme Studio, aktifkan Pinia dan panggil `useThemeStore()` sekali di root. Preferensi tema disimpan di `localStorage` dengan awalan `tinkit:`.
 4. Bila memakai layout Tinkit, sesuaikan [navigation.ts](../src/config/navigation.ts), menu akun, dan sumber jumlah email di [AppNavbar.vue](../src/components/layout/AppNavbar.vue). Kelompok terakhir menggunakan label teks saat sidebar terbuka. Ikon dipakai saat sidebar diringkas.
 
-## Tabel dari API
+## Tabel dan API
 
 ```vue
 <UiDataTable
+  v-model:sort="sortRules"
   :columns="columns"
   :items="orders"
+  :default-sort="[{ key: 'date', direction: 'desc' }]"
+  :extra-sort-options="[{ key: 'date', label: 'Tanggal', sortType: 'date' }]"
+  :filters="tableFilters"
+  preferences-key="orders"
   row-key="invoiceId"
   :loading="loading"
   :error="errorMessage"
@@ -30,9 +35,18 @@ Tinkit 0.2.0 adalah template Vue 3 berbasis source. Pertahankan router, identita
 </UiDataTable>
 ```
 
-Gunakan kunci unik yang stabil. Tanpa ID, seleksi mengikuti identitas objek sehingga tidak bertahan saat API mengirim objek baru. Pencarian, urutan, paginasi, dan ekspor berjalan pada data yang diberikan ke `items`. Untuk ekspor seluruh hasil pada tabel dengan paginasi server, gunakan endpoint aplikasi melalui slot `toolbar-right` dan set `:exportable="false"`.
+### Pengurutan, kolom, dan preferensi
 
-Aksi hapus muncul jika ada handler `@bulk-delete`. Konfirmasikan pilihan di aplikasi dan perbarui daftar setelah API menerima perubahan. Kolom dengan kunci `actions` dilewati saat ekspor. Gunakan kunci data asli untuk kolom yang ditampilkan melalui slot.
+- **Pengurutan multi-kolom (`v-model:sort`, `default-sort`, `extra-sort-options`)**: Aturan disimpan sebagai `{ key, direction: 'asc' | 'desc' }[]`. Setiap `TableColumn` mendukung `sortType` (`'text' | 'number' | 'date' | 'status'`), `sortValue(row)`, `sortCompare(a, b)`, `statusOrder`, `ascLabel`, dan `descLabel`. Nilai kosong/tidak valid selalu diletakkan di akhir pada arah naik maupun turun, sementara angka `0` tetap valid.
+- **Atur kolom dan preferensi (`preferences-key`)**: Kolom dapat ditampilkan/disembunyikan dan dipindahkan via panel **Kolom** maupun diseret (*drag*) langsung pada header kolom tabel (checkbox seleksi terkunci di kiri dan `actions` di kanan; minimal satu kolom data tetap terlihat). Preferensi susunan kolom, visibilitas, dan ukuran halaman disimpan di `localStorage` dengan kunci berversi `tinkit:table:v1:<preferencesKey>` tanpa menyimpan isi baris atau seleksi.
+- **Drag baris langsung (`draggable-rows`, `@reorder`)**: Menambahkan pegangan seret di awal baris dengan garis indikator posisi jatuh (*drop line*) serta dukungan keyboard (`Panah Atas`/`Bawah` pada pegangan seret). Gunakan `applySubsetRowOrder()` dari `src/utils/table.ts` bila daftar induk dapat tersaring oleh filter halaman agar baris tersembunyi tetap di posisinya.
+- **Filter dan seleksi (`filters`, `v-model:filterValues`)**: Mendukung filter `select`, `number-range`, dan `date-range`. Seleksi terikat pada `row-key` unik. Bila pencarian atau filter menyembunyikan sebagian baris terpilih, aksi `Hapus Pilihan` membuka dialog konfirmasi cakupan agar baris tersembunyi tidak terhapus tanpa sengaja.
+- **Ekspor (`Ekspor`)**: Membedakan **Seluruh hasil** (seluruh data terfilter dan terurut lintas halaman sebelum paginasi) dan **Baris terpilih**, hanya mengekspor kolom yang sedang terlihat sesuai susunannya (melewati kolom `actions` dan `exportable: false`), serta mendukung `exportValue(row)` per kolom.
+
+### Mode susun baris manual dan mode server
+
+- **Susun baris manual (`manual-reorder`, `on-save-order`)**: Hanya aktifkan pada daftar berperingkat yang memang memiliki urutan manual (misalnya produk unggulan). Mode ini mensyaratkan daftar lengkap tanpa pencarian, filter, atau pengurutan kolom aktif. Bila `on-save-order` gagal/reject, tabel memulihkan urutan awal dan menyediakan tombol **Coba lagi**.
+- **Mode server (`server-mode`, `total-items`, `@query-change`)**: Saat `server-mode` aktif, `UiDataTable` tidak menyaring, mengurutkan ulang, atau memotong halaman di sisi klien. Setiap perubahan pencarian, filter, urutan, halaman, atau ukuran halaman memancarkan `@query-change` berisi `TableServerQuery` lengkap dengan `requestId` menaik. Gunakan `createStaleGuard()` dari `src/utils/table.ts` agar respons server yang tiba tidak berurutan (kedaluwarsa) diabaikan. Untuk ekspor seluruh hasil dari server, sediakan endpoint aplikasi melalui slot `toolbar-right` dan set `:exportable="false"`.
 
 ## Sebelum tayang
 
