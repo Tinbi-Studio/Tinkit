@@ -189,6 +189,9 @@ function toggleDropdown() {
     return
   }
   isOpen.value = true
+  if (!props.searchable && !props.multiple) {
+    activeIndex.value = paginatedOptions.value.findIndex(opt => !opt.disabled && isOptionSelected(opt))
+  }
   emit('open')
   setTimeout(() => {
     searchInputRef.value?.focus()
@@ -267,7 +270,7 @@ function handleKeyDown(event: KeyboardEvent) {
     } else if (!isOpen.value) {
       toggleDropdown()
     }
-  } else if (event.key === 'Escape') {
+  } else if (event.key === 'Escape' || (event.key === 'Tab' && !props.searchable)) {
     closeDropdown()
   }
 }
@@ -443,7 +446,8 @@ const sizeClasses = computed(() => {
         </div>
 
         <!-- Options List -->
-        <div ref="optionsListRef" class="min-h-0 flex-1 overflow-y-auto p-1.5 space-y-0.5 max-h-64">
+        <div ref="optionsListRef" class="min-h-0 flex-1 overflow-y-auto p-1.5 space-y-0.5"
+          :class="!searchable && !showFooter ? 'max-h-72' : 'max-h-64'">
           <button
             v-for="(opt, idx) in paginatedOptions"
             :key="opt.value"

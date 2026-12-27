@@ -46,6 +46,22 @@ describe('UiSelect floating panel', () => {
     wrapper.unmount()
   })
 
+  it('starts keyboard navigation at the current value in a simple select', async () => {
+    const wrapper = mount(UiSelect, {
+      props: { searchable: false, options: ['sm', 'md', 'lg'], modelValue: 'md' },
+      attachTo: document.body,
+    })
+    const control = wrapper.get('[role=combobox]')
+    await control.trigger('click')
+    await flush()
+    const active = document.getElementById(control.attributes('aria-activedescendant') ?? '')
+    expect(active?.textContent?.trim()).toBe('md')
+    await control.trigger('keydown', { key: 'ArrowDown' })
+    await control.trigger('keydown', { key: 'Enter' })
+    expect(wrapper.emitted('update:modelValue')?.[0]).toEqual(['lg'])
+    wrapper.unmount()
+  })
+
   it('selects an option and closes the panel', async () => {
     const wrapper = mount(UiSelect, {
       props: { modelValue: '', options: ['Alpha', 'Beta'] },

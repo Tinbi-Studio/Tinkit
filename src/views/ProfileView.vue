@@ -10,7 +10,6 @@ import {
   Calendar,
   Save,
   KeyRound,
-  Smartphone,
   Check,
   Briefcase,
   Flag,
@@ -25,6 +24,7 @@ import {
 import UiCard from '@/components/ui/UiCard.vue'
 import UiTimeline from '@/components/ui/UiTimeline.vue'
 import type { TimelineItem } from '@/components/ui/UiTimeline.vue'
+import UiSwitch from '@/components/ui/UiSwitch.vue'
 import UiDatePicker from '@/components/ui/UiDatePicker.vue'
 import UiSelect from '@/components/ui/UiSelect.vue'
 import UiSelectTag from '@/components/ui/UiSelectTag.vue'
@@ -534,31 +534,10 @@ function updatePassword() {
         class="lg:col-span-5"
       >
         <div class="space-y-4">
-          <div class="flex items-center justify-between rounded-box border border-base-300/80 p-3.5">
-            <div class="flex items-center gap-3">
-              <div class="flex h-10 w-10 items-center justify-center rounded-field avatar-soft-primary">
-                <Smartphone class="h-5 w-5" />
-              </div>
-              <div>
-                <p class="text-sm font-semibold">Two-Factor Authentication (2FA)</p>
-                <p class="text-xs text-base-content/55">Wajibkan kode OTP saat masuk dari perangkat baru</p>
-              </div>
-            </div>
-            <input v-model="security.twoFactor" type="checkbox" class="toggle toggle-primary" />
-          </div>
-
-          <div class="flex items-center justify-between rounded-box border border-base-300/80 p-3.5">
-            <div class="flex items-center gap-3">
-              <div class="flex h-10 w-10 items-center justify-center rounded-field avatar-soft-info">
-                <Mail class="h-5 w-5" />
-              </div>
-              <div>
-                <p class="text-sm font-semibold">Unusual Login Alerts</p>
-                <p class="text-xs text-base-content/55">Kirim peringatan email saat ada sesi mencurigakan</p>
-              </div>
-            </div>
-            <input v-model="security.loginAlerts" type="checkbox" class="toggle toggle-primary" />
-          </div>
+          <UiSwitch v-model="security.twoFactor" class="w-full" label="Autentikasi dua faktor"
+            description="Minta kode OTP saat masuk dari perangkat baru." />
+          <UiSwitch v-model="security.loginAlerts" class="w-full" label="Peringatan aktivitas masuk"
+            description="Kirim email jika ada sesi yang mencurigakan." />
 
           <div class="pt-2">
             <UiProgress :value="92" label="Account Security Score" variant="success" />

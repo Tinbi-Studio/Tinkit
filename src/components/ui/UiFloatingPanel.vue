@@ -61,7 +61,6 @@ function updatePosition() {
   if (!panel || !anchor) return
 
   const anchorRect = anchor.getBoundingClientRect()
-  const panelRect = panel.getBoundingClientRect()
   const result = computeFloatingPosition(
     {
       top: anchorRect.top,
@@ -71,7 +70,8 @@ function updatePosition() {
     },
     // scrollHeight = natural content height. Using offsetHeight would oscillate
     // because applying maxHeight changes the measured height on the next frame.
-    { width: panelRect.width, height: panel.scrollHeight },
+    // offsetWidth ignores the scale transform during the entry animation.
+    { width: panel.offsetWidth, height: panel.scrollHeight },
     { width: window.innerWidth, height: window.innerHeight },
     {
       align: props.align,

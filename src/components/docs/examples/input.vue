@@ -4,6 +4,7 @@ import { Search, Mail } from 'lucide-vue-next'
 import UiInput from '@/components/ui/UiInput.vue'
 import UiTextarea from '@/components/ui/UiTextarea.vue'
 import UiSelect from '@/components/ui/UiSelect.vue'
+import UiSwitch from '@/components/ui/UiSwitch.vue'
 import UiCheckbox from '@/components/ui/UiCheckbox.vue'
 import UiInputCurrency from '@/components/ui/UiInputCurrency.vue'
 import UiInputPercent from '@/components/ui/UiInputPercent.vue'
@@ -228,18 +229,9 @@ const demoPercentValue = ref<number | null>(18.5)
 
     <!-- Toggles -->
     <div class="pt-2 border-t border-base-300/70 flex flex-wrap items-center gap-6">
-      <label class="inline-flex items-center gap-2.5 cursor-pointer text-xs font-semibold">
-        <input v-model="togglePrimary" type="checkbox" class="toggle" />
-        <span>Primary Toggle</span>
-      </label>
-      <label class="inline-flex items-center gap-2.5 cursor-pointer text-xs font-semibold">
-        <input v-model="toggleSecondary" type="checkbox" class="toggle toggle-secondary" />
-        <span>Secondary Toggle</span>
-      </label>
-      <label class="inline-flex items-center gap-2.5 cursor-pointer text-xs font-semibold">
-        <input v-model="toggleAccent" type="checkbox" class="toggle toggle-accent" />
-        <span>Accent Toggle</span>
-      </label>
+      <UiSwitch v-model="togglePrimary" label="Email" />
+      <UiSwitch v-model="toggleSecondary" label="Notifikasi aplikasi" variant="secondary" />
+      <UiSwitch v-model="toggleAccent" label="SMS" variant="accent" />
     </div>
   </div>
 </template>

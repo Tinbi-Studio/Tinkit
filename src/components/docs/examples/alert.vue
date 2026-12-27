@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import UiAlert, { type AlertStyleType } from '@/components/ui/UiAlert.vue'
+import UiSelect from '@/components/ui/UiSelect.vue'
 
 const style = ref<AlertStyleType>('soft')
 const showIcon = ref(true)
@@ -15,17 +16,13 @@ const messages = [
 
 <template>
   <div class="space-y-4">
-    <div class="flex flex-wrap items-center gap-4 text-sm">
-      <label class="flex items-center gap-2">
-        Gaya
-        <select v-model="style" class="select select-sm">
-          <option>soft</option>
-          <option>solid</option>
-          <option>accent-left</option>
-          <option>glass</option>
-        </select>
-      </label>
-      <label class="flex items-center gap-2">
+    <div class="flex flex-wrap items-end gap-x-4 gap-y-3 text-sm">
+      <UiSelect
+        v-model="style" label="Gaya" size="sm" class="max-w-36"
+        :options="['soft', 'solid', 'accent-left', 'glass']"
+        :searchable="false" :clearable="false" :show-footer="false"
+      />
+      <label class="flex min-h-[34px] items-center gap-2">
         <input v-model="showIcon" type="checkbox" class="checkbox checkbox-primary checkbox-sm" />
         Tampilkan ikon
       </label>

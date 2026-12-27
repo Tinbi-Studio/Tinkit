@@ -16,6 +16,7 @@ import {
 import UiStepper from '@/components/ui/UiStepper.vue'
 import UiSelect from '@/components/ui/UiSelect.vue'
 import UiSelectTag from '@/components/ui/UiSelectTag.vue'
+import UiSwitch from '@/components/ui/UiSwitch.vue'
 import UiDatePicker from '@/components/ui/UiDatePicker.vue'
 import UiRichEditor from '@/components/ui/UiRichEditor.vue'
 import UiFileUpload, { type UploadedFileItem } from '@/components/ui/UiFileUpload.vue'
@@ -293,14 +294,8 @@ function submitProject() {
             <div class="form-control">
               <label class="label"><span class="label-text">Otomasi & Kepatuhan</span></label>
               <div class="flex flex-col gap-3 rounded-box border border-[var(--border)] p-3.5 bg-[var(--surface-input)]">
-                <label class="flex cursor-pointer items-center justify-between text-xs font-medium text-[var(--text)]">
-                  <span>Aktifkan Pipeline CI/CD Otomatis</span>
-                  <input v-model="projectForm.enableCiCd" type="checkbox" class="toggle toggle-primary toggle-sm" />
-                </label>
-                <label class="flex cursor-pointer items-center justify-between text-xs font-medium text-[var(--text)]">
-                  <span>Rekam Audit Log Keamanan (ISO 27001)</span>
-                  <input v-model="projectForm.enableAuditLog" type="checkbox" class="toggle toggle-primary toggle-sm" />
-                </label>
+                <UiSwitch v-model="projectForm.enableCiCd" size="sm" label="Jalankan pipeline CI/CD otomatis" />
+                <UiSwitch v-model="projectForm.enableAuditLog" size="sm" label="Catat audit keamanan (ISO 27001)" />
               </div>
             </div>
           </div>

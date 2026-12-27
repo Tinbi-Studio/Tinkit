@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import UiDataTable from '@/components/ui/UiDataTable.vue'
+import UiSkeleton from '@/components/ui/UiSkeleton.vue'
 import * as exportData from '@/utils/exportData'
 import type { TableColumn, TableFilterConfig, TableSortOption } from '@/types/table'
 
@@ -55,6 +56,18 @@ describe('UiDataTable P0/P1/P2 interactions', () => {
   afterEach(() => {
     vi.restoreAllMocks()
     document.body.replaceChildren()
+  })
+
+  it('replaces decorative loading placeholders with rows when loading finishes', async () => {
+    const wrapper = mount(UiDataTable, {
+      props: { columns: orderColumns, items: sampleOrders, loading: true },
+    })
+    expect(wrapper.get('[role="status"]').text()).toContain('Memuat data')
+    expect(wrapper.getComponent(UiSkeleton).attributes('aria-hidden')).toBe('true')
+    await wrapper.setProps({ loading: false })
+    expect(wrapper.findComponent(UiSkeleton).exists()).toBe(false)
+    expect(wrapper.get('tbody').text()).toContain('Budi')
+    wrapper.unmount()
   })
 
   it('keeps selected IDs from page 2 across multi-column sorting, resets cleanly, and exports full sorted results without actions', async () => {

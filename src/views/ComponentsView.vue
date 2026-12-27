@@ -3,6 +3,7 @@ import { computed, defineAsyncComponent, nextTick, ref, watch, type Component } 
 import { useRoute, useRouter } from 'vue-router'
 import { BookOpen, ChevronDown, ChevronRight, Code2, Eye, Link2, Search, X } from 'lucide-vue-next'
 import { docs, groups } from '@/components/docs/catalog'
+import UiSkeleton from '@/components/ui/UiSkeleton.vue'
 import UiTabs from '@/components/ui/UiTabs.vue'
 import { useToast } from '@/stores/toast'
 
@@ -165,7 +166,10 @@ async function copyLink() {
             <UiCodeBlock v-if="mode === 'source' && source" :code="source" language="vue"
               :filename="current.name + '.vue'" max-height="32rem" class="shadow-none" />
             <p v-else-if="sourceError" role="alert">Kode gagal dimuat. Buka kembali tab Kode Vue untuk mencoba lagi.</p>
-            <p v-else role="status">Memuat kode…</p>
+            <div v-else role="status" class="space-y-3">
+              <span class="sr-only">Memuat kode…</span>
+              <UiSkeleton v-for="w in ['50%', '70%', '65%', '40%']" :key="w" :width="w" />
+            </div>
           </template>
         </UiTabs>
       </section>

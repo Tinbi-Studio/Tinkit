@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { Package, Truck, CreditCard } from 'lucide-vue-next'
+import UiSelect from '@/components/ui/UiSelect.vue'
 import UiTabs, { type UiTabsProps } from '@/components/ui/UiTabs.vue'
 
 const variant = ref<UiTabsProps['variant']>('underline')
@@ -35,23 +36,18 @@ const tabs = [
       </template>
     </UiTabs>
 
-    <div class="flex flex-wrap items-center gap-x-5 gap-y-3 text-[13px] text-theme-muted">
-      <label class="flex items-center gap-2">Varian
-        <select v-model="variant" class="select select-sm">
-          <option>underline</option>
-          <option>attached</option>
-          <option>pills</option>
-          <option>boxed</option>
-        </select>
-      </label>
-      <label class="flex items-center gap-2">Ukuran
-        <select v-model="size" class="select select-sm">
-          <option>sm</option>
-          <option>md</option>
-          <option>lg</option>
-        </select>
-      </label>
-      <label class="flex cursor-pointer items-center gap-2">
+    <div class="flex flex-wrap items-end gap-x-4 gap-y-3 text-[13px] text-theme-muted">
+      <UiSelect
+        v-model="variant" label="Varian" size="sm" class="max-w-36"
+        :options="['underline', 'attached', 'pills', 'boxed']"
+        :searchable="false" :clearable="false" :show-footer="false"
+      />
+      <UiSelect
+        v-model="size" label="Ukuran" size="sm" class="max-w-24"
+        :options="['sm', 'md', 'lg']"
+        :searchable="false" :clearable="false" :show-footer="false"
+      />
+      <label class="flex min-h-[34px] cursor-pointer items-center gap-2">
         <input v-model="fullWidth" type="checkbox" class="checkbox checkbox-primary checkbox-sm" />
         Lebar penuh
       </label>

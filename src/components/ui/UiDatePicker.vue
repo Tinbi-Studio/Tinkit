@@ -9,6 +9,7 @@ import {
   ChevronDown,
 } from 'lucide-vue-next'
 import UiFloatingPanel from '@/components/ui/UiFloatingPanel.vue'
+import UiSelect from '@/components/ui/UiSelect.vue'
 
 export interface UiDatePickerProps {
   modelValue?: string
@@ -84,7 +85,10 @@ const selectedHour = ref('12')
 const selectedMinute = ref('00')
 
 const hoursList = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'))
-const minutesList = Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, '0'))
+const minuteSteps = Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, '0'))
+const minutesList = computed(() => minuteSteps.includes(selectedMinute.value)
+  ? minuteSteps
+  : [...minuteSteps, selectedMinute.value].sort())
 
 // Parse YYYY-MM-DD or YYYY-MM-DD HH:mm
 function parseValue(val?: string) {
@@ -494,32 +498,20 @@ function clearDate(event?: Event) {
             <span class="font-medium">Waktu:</span>
           </div>
 
-          <div class="flex items-center gap-1.5">
-            <!-- Hour Picker -->
-            <div class="relative">
-              <select
-                v-model="selectedHour"
-                aria-label="Jam"
-                class="h-8 w-[4.25rem] cursor-pointer appearance-none rounded-field border border-[var(--border)] bg-[var(--surface-input)] pl-2 pr-6 text-center font-mono text-xs font-semibold text-[var(--text)] transition-colors hover:border-[var(--border-strong)] focus:border-[var(--accent)] focus:outline-none focus:shadow-[0_0_0_2px_var(--ring)]"
-                @change="onTimeChange"
-              >
-                <option v-for="h in hoursList" :key="h" :value="h">{{ h }}</option>
-              </select>
-              <ChevronDown class="pointer-events-none absolute right-1.5 top-1/2 h-3 w-3 -translate-y-1/2 text-[var(--text-faint)]" />
-            </div>
+          <div class="flex w-44 items-center gap-1.5 font-mono">
+            <UiSelect
+              v-model="selectedHour" aria-label="Jam" size="sm"
+              :options="hoursList" :page-size="0"
+              :searchable="false" :clearable="false" :show-footer="false"
+              @change="onTimeChange"
+            />
             <span class="font-bold text-[var(--text-faint)]">:</span>
-            <!-- Minute Picker -->
-            <div class="relative">
-              <select
-                v-model="selectedMinute"
-                aria-label="Menit"
-                class="h-8 w-[4.25rem] cursor-pointer appearance-none rounded-field border border-[var(--border)] bg-[var(--surface-input)] pl-2 pr-6 text-center font-mono text-xs font-semibold text-[var(--text)] transition-colors hover:border-[var(--border-strong)] focus:border-[var(--accent)] focus:outline-none focus:shadow-[0_0_0_2px_var(--ring)]"
-                @change="onTimeChange"
-              >
-                <option v-for="m in minutesList" :key="m" :value="m">{{ m }}</option>
-              </select>
-              <ChevronDown class="pointer-events-none absolute right-1.5 top-1/2 h-3 w-3 -translate-y-1/2 text-[var(--text-faint)]" />
-            </div>
+            <UiSelect
+              v-model="selectedMinute" aria-label="Menit" size="sm"
+              :options="minutesList" :page-size="0"
+              :searchable="false" :clearable="false" :show-footer="false"
+              @change="onTimeChange"
+            />
           </div>
         </div>
 

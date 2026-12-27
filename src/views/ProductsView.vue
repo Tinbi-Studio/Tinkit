@@ -16,6 +16,8 @@ import {
   ArrowUpRight,
 } from 'lucide-vue-next'
 import UiStatCard from '@/components/ui/UiStatCard.vue'
+import UiConfirmDialog from '@/components/ui/UiConfirmDialog.vue'
+import UiSkeleton from '@/components/ui/UiSkeleton.vue'
 import UiCard from '@/components/ui/UiCard.vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
 import UiButton from '@/components/ui/UiButton.vue'
@@ -169,8 +171,10 @@ function statusBadge(status: string): 'success' | 'warning' | 'neutral' {
   return statusVariant[status as ProductStatus] ?? 'neutral'
 }
 
-function handleBulkDelete(rows: Product[]) {
-  if (!window.confirm('Hapus ' + rows.length + ' produk terpilih?')) return
+const loadedImages = ref(new Set<string>())
+const pendingDelete = ref<Product[]>([])
+function deleteProducts() {
+  const rows = pendingDelete.value
   store.removeProducts(rows.map((row) => row.id))
   toast.error('Produk Dihapus', `${rows.length} produk dihapus dari katalog.`)
 }
@@ -214,8 +218,7 @@ function handleRowAction(value: string | number | undefined, product: Product) {
     return
   }
   if (value === 'delete') {
-    store.removeProducts([product.id])
-    toast.error('Produk Dihapus', `${product.name} telah dihapus dari katalog.`)
+    pendingDelete.value = [product]
   }
 }
 
@@ -236,6 +239,11 @@ function goToCreate() {
 
 <template>
   <div class="space-y-6">
+    <UiConfirmDialog :model-value="pendingDelete.length > 0" danger
+      :title="pendingDelete.length === 1 ? `Hapus ${pendingDelete[0].name}?` : `Hapus ${pendingDelete.length} produk?`"
+      message="Produk terpilih akan dihapus dari katalog beserta informasi stok dan harganya."
+      confirm-label="Hapus produk" @confirm="deleteProducts" @update:model-value="pendingDelete = []" />
+
     <!-- Page Header -->
     <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
       <div class="min-w-0 flex-1">
@@ -356,7 +364,7 @@ function goToCreate() {
       export-title="Laporan katalog produk Tinkit"
       export-filename="tinkit-produk"
       @reorder="(ids) => store.reorderProducts(ids)"
-      @bulk-delete="handleBulkDelete"
+      @bulk-delete="pendingDelete = $event"
     >
       <template #toolbar-right>
         <UiButton variant="primary" soft size="sm" :icon="Plus" @click="goToCreate">
@@ -366,8 +374,10 @@ function goToCreate() {
 
       <template #cell-name="{ item }">
         <div class="flex min-w-[200px] max-w-[260px] items-center gap-3">
-          <div class="h-11 w-11 shrink-0 overflow-hidden rounded-btn border border-base-300 bg-base-200">
-            <img :src="item.image" :alt="item.name" class="h-full w-full object-cover" loading="lazy" />
+          <div class="relative h-11 w-11 shrink-0 overflow-hidden rounded-btn bg-base-200">
+            <UiSkeleton v-if="!loadedImages.has(item.image)" shape="rect" height="100%" class="absolute inset-0" />
+            <img :key="item.image" :src="item.image" :alt="item.name" class="h-full w-full object-cover" loading="lazy"
+              @load="loadedImages.add(item.image)" @error="loadedImages.add(item.image)" />
           </div>
           <div class="min-w-0">
             <RouterLink

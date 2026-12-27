@@ -3,9 +3,11 @@ import { onUnmounted, ref } from 'vue'
 import { Check, Plus, Bookmark } from 'lucide-vue-next'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiModal from '@/components/ui/UiModal.vue'
+import UiSelect from '@/components/ui/UiSelect.vue'
+import type { ColorVariant } from '@/types/theme'
 
-const variants = ['primary', 'secondary', 'accent', 'neutral', 'info', 'success', 'warning', 'error'] as const
-const variant = ref<typeof variants[number]>('primary')
+const variants: ColorVariant[] = ['primary', 'secondary', 'accent', 'neutral', 'info', 'success', 'warning', 'error']
+const variant = ref<ColorVariant>('primary')
 const sizes = ['xs', 'sm', 'md', 'lg'] as const
 const bookmarked = ref(false)
 const open = ref(false)
@@ -26,12 +28,11 @@ onUnmounted(() => clearTimeout(timer))
 
 <template>
   <div class="space-y-5">
-    <label class="flex w-fit items-center gap-3 text-sm">
-      Varian
-      <select v-model="variant" class="select select-sm">
-        <option v-for="color in variants" :key="color">{{ color }}</option>
-      </select>
-    </label>
+    <UiSelect
+      v-model="variant" label="Varian" size="sm" class="max-w-36"
+      :options="variants" :page-size="0"
+      :searchable="false" :clearable="false" :show-footer="false"
+    />
     <div class="flex flex-wrap items-center gap-2">
       <UiButton :variant="variant" :loading="saving" :icon="saved ? Check : undefined" @click="save">
         {{ saving ? 'Menyimpan…' : saved ? 'Tersimpan' : 'Simpan' }}

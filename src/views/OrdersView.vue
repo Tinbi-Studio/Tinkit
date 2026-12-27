@@ -9,7 +9,6 @@ import {
   Send,
   XCircle,
   Printer,
-  ReceiptText,
   PackageCheck,
   MapPin,
   CreditCard,
@@ -24,7 +23,9 @@ import UiBadge from '@/components/ui/UiBadge.vue'
 import UiAlert from '@/components/ui/UiAlert.vue'
 import UiAvatar from '@/components/ui/UiAvatar.vue'
 import UiSelect from '@/components/ui/UiSelect.vue'
-import UiDatePicker from '@/components/ui/UiDatePicker.vue'
+import UiDateRangePicker, { type DateRange } from '@/components/ui/UiDateRangePicker.vue'
+import UiDrawer from '@/components/ui/UiDrawer.vue'
+import UiConfirmDialog from '@/components/ui/UiConfirmDialog.vue'
 import UiCheckbox from '@/components/ui/UiCheckbox.vue'
 import UiModal from '@/components/ui/UiModal.vue'
 import UiTimeline, { type TimelineItem } from '@/components/ui/UiTimeline.vue'
@@ -35,7 +36,6 @@ import UiDataTable from '@/components/ui/UiDataTable.vue'
 import UiInputCurrency from '@/components/ui/UiInputCurrency.vue'
 import UiRadioCard, { type RadioCardOption } from '@/components/ui/UiRadioCard.vue'
 import UiRichEditor from '@/components/ui/UiRichEditor.vue'
-import UiEmptyState from '@/components/ui/UiEmptyState.vue'
 import type { TableColumn, TableFilterConfig, TableSortOption } from '@/types/table'
 
 import { exportToPDF } from '@/utils/exportData'
@@ -53,8 +53,8 @@ const route = useRoute()
 const router = useRouter()
 const activeStatus = ref<'ALL' | OrderStatus>('ALL')
 const channelFilter = ref('ALL')
-const dateFrom = ref('2026-10-01')
-const dateTo = ref('2026-10-31')
+const defaultDates = { start: '2026-10-01', end: '2026-10-31' }
+const dates = ref<DateRange | null>(defaultDates)
 
 const statusTabs: Array<{ id: 'ALL' | OrderStatus; label: string }> = [
   { id: 'ALL', label: 'Semua' },
@@ -76,15 +76,12 @@ const channelOptions = [
   ...Object.entries(channelLabels).map(([value, label]) => ({ label, value })),
 ]
 
-const dateError = computed(() => Boolean(dateFrom.value && dateTo.value && dateFrom.value > dateTo.value))
-
 const filteredOrders = computed(() => {
-  if (dateError.value) return []
   return orders.value.filter((order) => {
     const matchStatus = activeStatus.value === 'ALL' || order.status === activeStatus.value
     const matchChannel = channelFilter.value === 'ALL' || order.channel === channelFilter.value
-    const matchFrom = !dateFrom.value || order.date >= dateFrom.value
-    const matchTo = !dateTo.value || order.date <= dateTo.value
+    const matchFrom = !dates.value || order.date >= dates.value.start
+    const matchTo = !dates.value || order.date <= dates.value.end
     return matchStatus && matchChannel && matchFrom && matchTo
   })
 })
@@ -98,8 +95,7 @@ const refundedTotal = computed(() =>
 )
 
 function resetDateRange() {
-  dateFrom.value = '2026-10-01'
-  dateTo.value = '2026-10-31'
+  dates.value = defaultDates
 }
 
 function formatDate(value: string): string {
@@ -313,8 +309,10 @@ function shipSelected() {
   showDetail.value = false
 }
 
-function cancelOrder(order: Order) {
-  if (!window.confirm('Batalkan pesanan ' + order.id + '?')) return
+const pendingCancel = ref<Order | null>(null)
+function cancelOrder() {
+  const order = pendingCancel.value
+  if (!order) return
   order.status = 'Cancelled'
   order.fulfillment = 0
   order.tracking = 'Pesanan dibatalkan'
@@ -408,8 +406,9 @@ function submitRefund() {
   toast.success('Pengembalian dana diproses', `${formatIDR(refundForm.value.amount)} untuk ${order.id} sedang diproses.`)
 }
 
-function handleBulkDelete(rows: Order[]) {
-  if (!window.confirm('Hapus ' + rows.length + ' pesanan terpilih?')) return
+const pendingDelete = ref<Order[]>([])
+function deleteOrders() {
+  const rows = pendingDelete.value
   orders.value = orders.value.filter((order) => !rows.some((row) => row.id === order.id))
   toast.error('Pesanan Dihapus', `${rows.length} pesanan dihapus dari daftar.`)
 }
@@ -468,26 +467,15 @@ function handleOrderReorder(orderedIds: PropertyKey[]) {
           </button>
         </div>
 
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
-          <div class="sm:col-span-2 lg:col-span-1">
-            <UiSelect v-model="channelFilter" :options="channelOptions" :clearable="false" label="Kanal Penjualan" />
-          </div>
-          <UiDatePicker v-model="dateFrom" label="Dari Tanggal" />
-          <UiDatePicker v-model="dateTo" label="Sampai Tanggal" />
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <UiSelect v-model="channelFilter" :options="channelOptions" :clearable="false" label="Kanal penjualan" />
+          <UiDateRangePicker v-model="dates" label="Tanggal pesanan" />
         </div>
-
-        <UiAlert v-if="dateError" variant="error" title="Rentang tanggal tidak valid">
-          <p>Tanggal awal melewati tanggal akhir. Perbaiki rentang atau reset filter.</p>
-          <template #actions>
-            <button class="btn btn-error btn-sm" @click="resetDateRange">Reset Rentang</button>
-          </template>
-        </UiAlert>
       </div>
     </UiCard>
 
     <!-- Orders Table -->
     <UiDataTable
-      v-if="!dateError"
       class="orders-table"
       :columns="columns"
       :items="filteredOrders"
@@ -500,7 +488,7 @@ function handleOrderReorder(orderedIds: PropertyKey[]) {
       export-title="Laporan pesanan dan faktur Tinkit"
       export-filename="tinkit-pesanan"
       @reorder="handleOrderReorder"
-      @bulk-delete="handleBulkDelete"
+      @bulk-delete="pendingDelete = $event"
     >
       <template #cell-id="{ item }">
         <div>
@@ -557,25 +545,21 @@ function handleOrderReorder(orderedIds: PropertyKey[]) {
               if (action.value === 'view') openDetail(item)
               if (action.value === 'ship') shipOrder(item)
               if (action.value === 'refund') openRefund(item)
-              if (action.value === 'cancel') cancelOrder(item)
+              if (action.value === 'cancel') pendingCancel = item
             }
           "
         />
       </template>
     </UiDataTable>
 
-    <UiEmptyState
-      v-else
-      title="Rentang Tanggal Tidak Valid"
-      description="Tanggal awal tidak boleh melewati tanggal akhir. Reset rentang untuk menampilkan kembali pesanan."
-      :icon="ReceiptText"
-      variant="error"
-    >
-      <UiButton variant="error" soft size="sm" @click="resetDateRange">Reset Rentang Tanggal</UiButton>
-    </UiEmptyState>
+    <UiConfirmDialog :model-value="!!pendingCancel" :title="`Batalkan pesanan ${pendingCancel?.id}?`"
+      message="Status pesanan akan berubah menjadi dibatalkan dan proses pengiriman akan dihentikan."
+      danger confirm-label="Batalkan pesanan" cancel-label="Kembali" @confirm="cancelOrder" @update:model-value="pendingCancel = null" />
+    <UiConfirmDialog :model-value="pendingDelete.length > 0" :title="`Hapus ${pendingDelete.length} pesanan?`"
+      message="Pesanan terpilih akan dihapus dari daftar beserta rincian fakturnya." danger confirm-label="Hapus pesanan"
+      @confirm="deleteOrders" @update:model-value="pendingDelete = []" />
 
-    <!-- Order Detail Modal -->
-    <UiModal v-model="showDetail" :title="`Faktur ${selectedOrder?.id ?? ''}`" subtitle="Rincian pesanan, pengiriman, dan status pembayaran." max-width="xl">
+    <UiDrawer v-model="showDetail" :title="`Faktur ${selectedOrder?.id ?? ''}`" subtitle="Rincian pesanan, pengiriman, dan status pembayaran." size="lg">
       <div v-if="selectedOrder" class="space-y-5">
         <UiAlert
           v-if="selectedOrder.payment === 'Pending'"
@@ -672,7 +656,7 @@ function handleOrderReorder(orderedIds: PropertyKey[]) {
           Kirim Pesanan
         </UiButton>
       </template>
-    </UiModal>
+    </UiDrawer>
 
     <!-- Refund Modal -->
     <UiModal v-model="showRefundModal" title="Pengembalian dana" subtitle="Tinjau nominal, alasan, dan metode pengembalian dana." max-width="xl">

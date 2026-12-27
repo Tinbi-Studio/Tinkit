@@ -7,6 +7,8 @@ export interface UiModalProps {
   modelValue: boolean
   title?: string
   subtitle?: string
+  role?: 'dialog' | 'alertdialog'
+  describedBy?: string
   maxWidth?: 'sm' | 'md' | 'lg' | 'xl'
 }
 
@@ -54,7 +56,7 @@ const widthClass = {
       >
         <div
           ref="modalBoxRef"
-          role="dialog" aria-modal="true" tabindex="-1"
+          :role="role ?? 'dialog'" :aria-describedby="describedBy" aria-modal="true" tabindex="-1"
           :aria-labelledby="title ? titleId : undefined"
           :aria-label="title ? undefined : 'Dialog'"
           class="card card-bordered outline-none max-h-[calc(100dvh-2rem)] w-full overflow-hidden shadow-2xl"

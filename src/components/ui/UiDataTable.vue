@@ -33,6 +33,7 @@ import UiFloatingPanel from '@/components/ui/UiFloatingPanel.vue'
 import UiInput from '@/components/ui/UiInput.vue'
 import UiModal from '@/components/ui/UiModal.vue'
 import UiSelect from '@/components/ui/UiSelect.vue'
+import UiSkeleton from '@/components/ui/UiSkeleton.vue'
 import UiTooltip from '@/components/ui/UiTooltip.vue'
 import { exportToCSV, exportToPDF, exportToXLSX, type ExportColumn } from '@/utils/exportData'
 import {
@@ -1739,8 +1740,13 @@ defineExpose({
       {{ exportError }}
     </p>
 
-    <div v-if="loading" role="status" class="p-8 text-center text-sm text-[var(--text-muted)]">
-      <slot name="loading">Memuat data...</slot>
+    <div v-if="loading" role="status" class="p-4 text-sm text-[var(--text-muted)]">
+      <slot name="loading">
+        <span class="sr-only">Memuat data...</span>
+        <div v-for="row in 5" :key="row" class="flex items-center gap-3 py-4 sm:gap-6">
+          <UiSkeleton v-for="col in visibleColumns.slice(0, 6)" :key="col.key" class="min-w-0 flex-1" />
+        </div>
+      </slot>
     </div>
     <div v-else-if="error" role="alert" class="p-8 text-center text-sm text-error">
       <slot name="error">{{ error }}</slot>

@@ -24,6 +24,7 @@ import UiButton from '@/components/ui/UiButton.vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
 import UiAlert from '@/components/ui/UiAlert.vue'
 import UiSelect from '@/components/ui/UiSelect.vue'
+import UiDateRangePicker, { type DateRange } from '@/components/ui/UiDateRangePicker.vue'
 import UiDatePicker from '@/components/ui/UiDatePicker.vue'
 import UiTabs from '@/components/ui/UiTabs.vue'
 import UiCarousel from '@/components/ui/UiCarousel.vue'
@@ -82,24 +83,12 @@ interface ScheduledReport {
 
 const toast = useToast()
 
-const period = ref('30d')
-const dateFrom = ref('2026-09-29')
-const dateTo = ref('2026-10-29')
+const dates = ref<DateRange | null>({ start: '2026-09-29', end: '2026-10-29' })
 const activeTab = ref<'summary' | 'channels' | 'funnel' | 'reports'>('summary')
 const exporting = ref(false)
 const timer = ref<number | null>(null)
 
-const periodOptions = [
-  { label: '7 hari terakhir', value: '7d' },
-  { label: '30 hari terakhir', value: '30d' },
-  { label: '90 hari terakhir', value: '90d' },
-  { label: 'Kuartal berjalan', value: 'qtd' },
-  { label: 'Tahun berjalan', value: 'ytd' },
-]
-
-const periodLabel = computed(
-  () => periodOptions.find((option) => option.value === period.value)?.label ?? 'Custom',
-)
+const periodLabel = computed(() => dates.value ? `${dates.value.start} – ${dates.value.end}` : 'semua tanggal')
 
 const revenueSeries = ref<RevenuePoint[]>([
   { id: 'nov', label: 'Nov', value: 412000000, target: 380000000 },
@@ -396,10 +385,11 @@ const distributionOptions = ref({ rawCsv: true, slack: false })
 
 function exportReport() {
   if (exporting.value) return
+  const range = periodLabel.value
   exporting.value = true
   timer.value = window.setTimeout(() => {
     exporting.value = false
-    toast.success('Laporan Diekspor', `Ringkasan ${periodLabel.value.toLowerCase()} siap diunduh.`)
+    toast.success('Laporan Diekspor', `Ringkasan ${range} siap diunduh.`)
   }, 1200)
 }
 
@@ -478,18 +468,9 @@ onUnmounted(() => {
       </div>
     </div>
 
-    <!-- Period Filter -->
-    <div class="card p-4">
-      <div class="grid grid-cols-1 gap-4 md:grid-cols-4">
-        <UiSelect v-model="period" :options="periodOptions" label="Periode Analitik" />
-        <UiDatePicker v-model="dateFrom" label="Dari Tanggal" />
-        <UiDatePicker v-model="dateTo" label="Sampai Tanggal" />
-        <div class="flex items-end">
-          <UiButton variant="primary" soft size="sm" block :icon="CalendarDays" @click="toast.info('Filter Diterapkan', `Menampilkan data ${periodLabel.toLowerCase()}.`)">
-            Terapkan Filter
-          </UiButton>
-        </div>
-      </div>
+    <div class="card grid items-center gap-4 p-4 md:grid-cols-2">
+      <UiDateRangePicker v-model="dates" label="Periode laporan" :presets="['7d', '30d', '90d', 'month', 'quarter', 'year']" />
+      <p class="text-sm text-theme-muted">Periode ini berlaku untuk simulasi ekspor ringkasan. Grafik tetap menampilkan data contoh tahunan.</p>
     </div>
 
     <!-- KPI -->

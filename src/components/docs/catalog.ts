@@ -120,7 +120,9 @@ export const groups: { title: string; entries: ComponentDoc[] }[] = [
           ['options', 'SelectOption[]', 'Pilihan juga dapat berupa string atau angka.'],
           ['multiple', 'boolean', 'Gunakan array sebagai v-model untuk pilihan jamak.'],
           ['searchable', 'boolean', 'Aktifkan kolom pencarian.'],
-          ['page-size', 'number', 'Banyak pilihan per halaman.'],
+          ['clearable', 'boolean', 'Gunakan false jika satu pilihan harus selalu terisi.'],
+          ['page-size', 'number', 'Jumlah opsi per halaman. Gunakan 0 untuk menampilkan semua opsi dalam satu daftar.'],
+          ['show-footer', 'boolean', 'Gunakan false untuk menyembunyikan jumlah opsi dan navigasi halaman. Padukan dengan page-size bernilai 0.'],
         ],
       },
       {
@@ -131,6 +133,21 @@ export const groups: { title: string; entries: ComponentDoc[] }[] = [
           ['v-model', 'array', 'Nilai tag yang dipilih.'],
           ['allow-create', 'boolean', 'Izinkan tag di luar daftar options.'],
           ['max-tags', 'number', 'Batasi jumlah tag yang dapat dipilih.'],
+        ],
+      },
+      {
+        id: 'switch', name: 'Switch',
+        summary: 'Nyalakan atau matikan satu pengaturan. Coba matikan notifikasi email untuk melihat dampaknya pada ringkasan mingguan.',
+        usage: 'Pakai label yang tetap sama saat status berubah. Klik label atau tekan Spasi ketika sakelar mendapat fokus.',
+        api: [
+          ['v-model', 'boolean', 'Status aktif atau nonaktif.'],
+          ['label', 'string', 'Nama pengaturan yang terlihat dan dibaca pembaca layar.'],
+          ['description', 'string', 'Penjelasan singkat di bawah label.'],
+          ['size', 'sm | md | lg', 'Ukuran sakelar. Bawaan md.'],
+          ['variant', 'string', 'Warna aktif primary, secondary, accent, atau success.'],
+          ['disabled / loading', 'boolean', 'Keduanya mencegah perubahan. Loading juga menampilkan indikator proses.'],
+          ['name', 'string', 'Nama kolom jika dikirim melalui formulir HTML.'],
+          ['@change', 'boolean', 'Status baru setelah interaksi pengguna.'],
         ],
       },
       {
@@ -151,6 +168,19 @@ export const groups: { title: string; entries: ComponentDoc[] }[] = [
           ['v-model', 'string', 'Nilai tanggal yang dipilih.'],
           ['enable-time', 'boolean', 'Sertakan pemilihan waktu.'],
           ['clearable', 'boolean', 'Izinkan pengguna mengosongkan tanggal.'],
+        ],
+      },
+      {
+        id: 'date-range-picker', name: 'DateRangePicker',
+        summary: 'Pilih dua tanggal atau gunakan rentang cepat. Periksa periode yang dipilih sebelum menekan Terapkan.',
+        usage: 'Kedua batas ikut dihitung. Pilih tanggal yang sama dua kali untuk satu hari. Tombol panah memindahkan fokus, Page Up dan Page Down berpindah bulan, dan Shift bersama tombol tersebut berpindah tahun. Escape membatalkan pilihan.',
+        api: [
+          ['v-model', 'DateRange | null', 'Objek { start, end } dengan dua tanggal lokal berformat YYYY-MM-DD. Nilai null menghapus filter.'],
+          ['label / placeholder', 'string', 'Nama kolom dan teks saat rentang kosong.'],
+          ['presets', 'RangePreset[]', 'Pilih 7d, 30d, 90d, month, quarter, atau year. Semua berakhir hari ini. Bawaan 7d, 30d, month. Kirim [] untuk menyembunyikan pintasan.'],
+          ['clearable', 'boolean', 'Tampilkan tombol hapus. Bawaan true.'],
+          ['disabled', 'boolean', 'Nonaktifkan kalender dan tombol hapus.'],
+          ['@change', 'DateRange | null', 'Dikirim setelah rentang diterapkan atau dihapus.'],
         ],
       },
       {
@@ -270,6 +300,32 @@ export const groups: { title: string; entries: ComponentDoc[] }[] = [
         ],
       },
       {
+        id: 'drawer', name: 'Drawer',
+        summary: 'Buka panel samping untuk memeriksa rincian tanpa meninggalkan halaman. Coba ubah sisi panel sebelum membukanya.',
+        usage: 'Letakkan rincian di slot utama dan aksi di footer agar tetap terjangkau saat konten bergulir. Tab menjaga fokus di dalam panel. Escape menutup panel dan mengembalikan fokus ke pemicu.',
+        api: [
+          ['v-model', 'boolean', 'Buka atau tutup panel.'],
+          ['title / subtitle', 'string', 'Judul wajib sebagai nama dialog. Subjudul bersifat opsional.'],
+          ['side', 'left | right', 'Sisi kemunculan panel. Bawaan right.'],
+          ['size', 'sm | md | lg', 'Lebar maksimum panel. Bawaan md.'],
+          ['close-on-backdrop', 'boolean', 'Izinkan klik di luar panel untuk menutupnya. Bawaan true.'],
+          ['#default / #footer', 'slot', 'Kedua slot menerima fungsi close untuk menutup panel.'],
+        ],
+      },
+      {
+        id: 'confirm-dialog', name: 'ConfirmDialog',
+        summary: 'Minta persetujuan sebelum melakukan tindakan yang berdampak pada data. Draf pada contoh ini bisa dipulihkan.',
+        usage: 'Jalankan perubahan hanya dalam handler confirm. Fokus awal berada pada tombol batal. Menekan Escape, menutup dialog, atau mengeklik latar membatalkan tindakan.',
+        api: [
+          ['v-model', 'boolean', 'Dialog menutup otomatis setelah dikonfirmasi atau dibatalkan.'],
+          ['title', 'string', 'Pertanyaan yang menyebut tindakan dan objeknya.'],
+          ['message', 'string', 'Konsekuensi yang perlu dipahami pengguna.'],
+          ['confirm-label / cancel-label', 'string', 'Teks tombol. Bawaan Lanjutkan dan Batal.'],
+          ['danger', 'boolean', 'Gunakan warna bahaya untuk tindakan seperti menghapus data.'],
+          ['@confirm / @cancel', 'event', 'Keputusan pengguna sebelum v-model menjadi false.'],
+        ],
+      },
+      {
         id: 'dropdown', name: 'Dropdown',
         summary: 'Gabungkan menu tindakan, petunjuk UiTooltip, atau rincian UiPopover sesuai kebutuhan.',
         usage: 'Gunakan Dropdown untuk memilih aksi, Tooltip untuk petunjuk singkat, dan Popover untuk panel yang membutuhkan interaksi.',
@@ -298,6 +354,16 @@ export const groups: { title: string; entries: ComponentDoc[] }[] = [
           ['type', 'ring | dots | pulse', 'Bentuk animasi.'],
           ['label', 'string', 'Keterangan proses.'],
           ['variant', 'ColorVariant', 'Warna indikator.'],
+        ],
+      },
+      {
+        id: 'skeleton', name: 'Skeleton',
+        summary: 'Pertahankan ruang untuk konten yang sedang dimuat. Matikan simulasi untuk membandingkan bentuk sementara dengan profil yang sudah siap.',
+        usage: 'Sesuaikan ukuran dengan konten akhir. Tandai wadah dengan aria-busy dan berikan satu keterangan pemuatan. Setiap bentuk disembunyikan dari pembaca layar.',
+        api: [
+          ['shape', 'text | circle | rect', 'Garis teks, avatar bundar, atau bidang persegi panjang. Bawaan text.'],
+          ['width / height', 'string', 'Ukuran CSS seperti 60% atau 3rem. Gunakan ukuran yang sama untuk lingkaran.'],
+          ['animated', 'boolean', 'Animasi denyut aktif secara bawaan dan mengikuti preferensi pengurangan gerak.'],
         ],
       },
       {

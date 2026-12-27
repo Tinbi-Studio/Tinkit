@@ -2,6 +2,9 @@
 import { computed, ref } from 'vue'
 import { useToast } from '@/stores/toast'
 import UiDataTable from '@/components/ui/UiDataTable.vue'
+import UiDrawer from '@/components/ui/UiDrawer.vue'
+import UiConfirmDialog from '@/components/ui/UiConfirmDialog.vue'
+import UiButton from '@/components/ui/UiButton.vue'
 import UiModal from '@/components/ui/UiModal.vue'
 import UiEmptyState from '@/components/ui/UiEmptyState.vue'
 import UiSelect from '@/components/ui/UiSelect.vue'
@@ -113,8 +116,9 @@ function resetFilters() {
   statusFilter.value = 'ALL'
 }
 
-function handleBulkDelete(rows: UserRecord[]) {
-  if (!window.confirm(`Hapus ${rows.length} pengguna terpilih?`)) return
+const pendingDelete = ref<UserRecord[]>([])
+function deleteUsers() {
+  const rows = pendingDelete.value
   const ids = new Set(rows.map((u) => u.id))
   users.value = users.value.filter((u) => !ids.has(u.id))
   toast.warning('Pengguna Dihapus', `${rows.length} akun pengguna telah dihapus dari daftar.`)
@@ -122,12 +126,6 @@ function handleBulkDelete(rows: UserRecord[]) {
 
 function handleUserReorder(orderedIds: PropertyKey[]) {
   users.value = applySubsetRowOrder(users.value, orderedIds, (user) => user.id)
-}
-
-function deleteSingleUser(user: UserRecord) {
-  if (!window.confirm(`Hapus pengguna ${user.name}?`)) return
-  users.value = users.value.filter((u) => u.id !== user.id)
-  toast.warning('Pengguna Dihapus', `${user.name} telah dihapus.`)
 }
 
 const showAddModal = ref(false)
@@ -271,7 +269,7 @@ function getInitials(name: string) {
       export-title="Direktori pengguna Tinkit"
       export-filename="tinkit-users"
       @reorder="handleUserReorder"
-      @bulk-delete="handleBulkDelete"
+      @bulk-delete="pendingDelete = $event"
     >
       <template #toolbar-right>
         <button type="button" class="btn btn-primary btn-sm" @click="openUser()">
@@ -315,7 +313,7 @@ function getInitials(name: string) {
       <template #cell-actions="{ item }">
         <div class="inline-flex items-center gap-1">
           <button type="button" class="btn btn-ghost btn-sm" @click="openUser(item)">Ubah</button>
-          <button type="button" class="btn btn-ghost btn-sm text-error" @click="deleteSingleUser(item)">Hapus</button>
+          <button type="button" class="btn btn-ghost btn-sm text-error" @click="pendingDelete = [item]">Hapus</button>
         </div>
       </template>
 
@@ -334,15 +332,33 @@ function getInitials(name: string) {
       </template>
     </UiDataTable>
 
-    <UiModal :model-value="!!preview" :title="preview?.name" @update:model-value="preview = null">
-      <dl v-if="preview" class="grid grid-cols-[auto_1fr] gap-3 text-sm">
-        <dt>Email</dt><dd class="break-all">{{ preview.email }}</dd>
-        <dt>Departemen</dt><dd>{{ preview.department }}</dd>
-        <dt>Peran</dt><dd>{{ preview.role }}</dd>
-        <dt>Paket</dt><dd>{{ preview.plan }}</dd>
-        <dt>Bergabung</dt><dd>{{ preview.joinedAt }}</dd>
-      </dl>
-    </UiModal>
+    <UiConfirmDialog :model-value="pendingDelete.length > 0" danger
+      :title="pendingDelete.length === 1 ? `Hapus ${pendingDelete[0].name}?` : `Hapus ${pendingDelete.length} pengguna?`"
+      message="Akun terpilih akan dihapus dari daftar pengguna." confirm-label="Hapus pengguna"
+      @confirm="deleteUsers" @update:model-value="pendingDelete = []" />
+
+    <UiDrawer :model-value="!!preview" title="Detail pengguna" size="sm" @update:model-value="preview = null">
+      <template v-if="preview">
+        <div class="mb-6 flex items-center gap-3">
+          <span class="grid size-11 shrink-0 place-items-center rounded-full bg-primary/10 font-semibold text-primary">{{ getInitials(preview.name) }}</span>
+          <div class="min-w-0">
+            <h3 class="break-words font-semibold">{{ preview.name }}</h3>
+            <p class="break-all text-sm text-theme-muted">{{ preview.email }}</p>
+          </div>
+        </div>
+        <dl class="grid grid-cols-[auto_1fr] gap-x-5 gap-y-4 text-sm">
+          <dt class="text-theme-muted">Status</dt><dd><span class="badge badge-sm" :class="statusBadgeMap[preview.status]">{{ preview.status }}</span></dd>
+          <dt class="text-theme-muted">Departemen</dt><dd class="break-words">{{ preview.department }}</dd>
+          <dt class="text-theme-muted">Peran</dt><dd>{{ preview.role }}</dd>
+          <dt class="text-theme-muted">Paket</dt><dd>{{ preview.plan }}</dd>
+          <dt class="text-theme-muted">Bergabung</dt><dd>{{ preview.joinedAt }}</dd>
+        </dl>
+      </template>
+      <template #footer="{ close }">
+        <UiButton variant="ghost" size="sm" @click="close">Tutup</UiButton>
+        <UiButton variant="primary" size="sm" @click="preview && openUser(preview); close()">Edit pengguna</UiButton>
+      </template>
+    </UiDrawer>
 
     <UiModal
       v-model="showAddModal"
