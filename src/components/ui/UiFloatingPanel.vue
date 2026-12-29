@@ -23,6 +23,7 @@ export interface UiFloatingPanelProps {
   side?: FloatingSide
   offset?: number
   matchWidth?: boolean
+  constrainToSide?: boolean
   panelClass?: string
   panelRole?: string
   ariaLabel?: string
@@ -33,6 +34,7 @@ const props = withDefaults(defineProps<UiFloatingPanelProps>(), {
   side: 'auto',
   offset: 6,
   matchWidth: false,
+  constrainToSide: false,
   panelClass: '',
   panelRole: 'listbox',
   ariaLabel: undefined,
@@ -48,19 +50,40 @@ const stackEntry = createFloatingStackEntry(
 )
 const style = ref<CSSProperties>({
   position: 'fixed',
-  top: '0px',
-  left: '0px',
   zIndex: 'var(--z-floating, 1000)',
 })
 
 let resizeObserver: ResizeObserver | null = null
+let rafId: number | null = null
 
-function updatePosition() {
-  const panel = panelRef.value
+function cancelRaf() {
+  if (rafId !== null) {
+    cancelAnimationFrame(rafId)
+    rafId = null
+  }
+}
+
+function updatePosition(target?: HTMLElement | null) {
+  const panel = target ?? panelRef.value
   const anchor = props.anchor
   if (!panel || !anchor) return
 
   const anchorRect = anchor.getBoundingClientRect()
+  const isVerticalSide = props.side !== 'left' && props.side !== 'right'
+
+  // Measure natural dimensions at the target width without stale maxHeight capping.
+  const prevMaxHeight = panel.style.maxHeight
+  const prevWidth = panel.style.width
+  panel.style.maxHeight = ''
+  panel.style.width = props.matchWidth && isVerticalSide ? `${Math.round(anchorRect.width)}px` : ''
+
+  // offsetWidth/offsetHeight include borders and ignore CSS transforms (scale during entry).
+  const measuredWidth = panel.offsetWidth
+  const measuredHeight = Math.max(panel.offsetHeight, panel.scrollHeight)
+
+  panel.style.maxHeight = prevMaxHeight
+  panel.style.width = prevWidth
+
   const result = computeFloatingPosition(
     {
       top: anchorRect.top,
@@ -68,31 +91,88 @@ function updatePosition() {
       width: anchorRect.width,
       height: anchorRect.height,
     },
-    // scrollHeight = natural content height. Using offsetHeight would oscillate
-    // because applying maxHeight changes the measured height on the next frame.
-    // offsetWidth ignores the scale transform during the entry animation.
-    { width: panel.offsetWidth, height: panel.scrollHeight },
+    { width: measuredWidth, height: measuredHeight },
     { width: window.innerWidth, height: window.innerHeight },
     {
       align: props.align,
       side: props.side,
       offset: props.offset,
       matchWidth: props.matchWidth,
+      constrainToSide: props.constrainToSide,
       padding: 8,
     },
   )
 
   const layerOffset = Math.max(0, getFloatingStackIndex(stackEntry.id))
+  const origin =
+    result.placement === 'bottom'
+      ? 'top center'
+      : result.placement === 'top'
+        ? 'bottom center'
+        : result.placement === 'right'
+          ? 'left center'
+          : 'right center'
+
   placement.value = result.placement
+  panel.setAttribute('data-placement', result.placement)
+
+  const topPx = `${result.top}px`
+  const leftPx = `${result.left}px`
+  const zIndex = `calc(var(--z-floating, 1000) + ${layerOffset})`
+  const widthPx = result.width !== null ? `${result.width}px` : ''
+  const maxHeightPx = result.maxHeight !== null ? `${result.maxHeight}px` : ''
+
+  // Write directly to the DOM so synchronous @enter animations start at the exact anchor coordinates.
+  panel.style.position = 'fixed'
+  panel.style.top = topPx
+  panel.style.left = leftPx
+  panel.style.zIndex = zIndex
+  panel.style.transformOrigin = origin
+  panel.style.width = widthPx
+  panel.style.maxHeight = maxHeightPx
+
   style.value = {
     position: 'fixed',
-    top: `${result.top}px`,
-    left: `${result.left}px`,
-    zIndex: `calc(var(--z-floating, 1000) + ${layerOffset})`,
-    transformOrigin: result.placement === 'bottom' ? 'top center' : 'bottom center',
-    ...(result.width !== null ? { width: `${result.width}px` } : {}),
-    ...(result.maxHeight !== null ? { maxHeight: `${result.maxHeight}px` } : {}),
+    top: topPx,
+    left: leftPx,
+    zIndex,
+    transformOrigin: origin,
+    ...(result.width !== null ? { width: widthPx } : {}),
+    ...(result.maxHeight !== null ? { maxHeight: maxHeightPx } : {}),
   }
+}
+
+function onBeforeEnter(el: Element) {
+  const panel = el as HTMLElement
+  panel.style.position = 'fixed'
+  panel.style.opacity = '0'
+}
+
+function onEnter(el: Element, done: () => void) {
+  const panel = el as HTMLElement
+  pushFloatingStackEntry(stackEntry)
+  updatePosition(panel)
+  panel.style.opacity = ''
+  animateDropdownIn(panel, done)
+  cancelRaf()
+  rafId = requestAnimationFrame(() => {
+    rafId = null
+    if (props.open && panelRef.value) updatePosition(panelRef.value)
+  })
+}
+
+function onLeave(el: Element, done: () => void) {
+  animateDropdownOut(el, done)
+}
+
+function onScroll(event: Event) {
+  const target = event.target as Node | null
+  if (target && panelRef.value?.contains(target)) return
+  updatePosition()
+}
+
+function onWindowResize() {
+  updatePosition()
 }
 
 function onPointerDown(event: PointerEvent) {
@@ -134,13 +214,13 @@ function focusAnchor() {
 }
 
 function addListeners() {
-  window.addEventListener('scroll', updatePosition, true)
-  window.addEventListener('resize', updatePosition)
+  window.addEventListener('scroll', onScroll, true)
+  window.addEventListener('resize', onWindowResize)
   document.addEventListener('pointerdown', onPointerDown, true)
   document.addEventListener('keydown', onKeyDown, true)
 
   if (typeof ResizeObserver !== 'undefined' && panelRef.value) {
-    resizeObserver = new ResizeObserver(updatePosition)
+    resizeObserver = new ResizeObserver(() => updatePosition())
     resizeObserver.observe(panelRef.value)
     if (props.anchor) resizeObserver.observe(props.anchor)
   }
@@ -148,8 +228,8 @@ function addListeners() {
 
 function removeListeners() {
   removeFloatingStackEntry(stackEntry.id)
-  window.removeEventListener('scroll', updatePosition, true)
-  window.removeEventListener('resize', updatePosition)
+  window.removeEventListener('scroll', onScroll, true)
+  window.removeEventListener('resize', onWindowResize)
   document.removeEventListener('pointerdown', onPointerDown, true)
   document.removeEventListener('keydown', onKeyDown, true)
   resizeObserver?.disconnect()
@@ -160,7 +240,10 @@ watch(
   () => props.open,
   async (open) => {
     removeListeners()
-    if (!open) return
+    if (!open) {
+      cancelRaf()
+      return
+    }
     pushFloatingStackEntry(stackEntry)
     await nextTick()
     if (!props.open || !panelRef.value) {
@@ -171,18 +254,30 @@ watch(
     addListeners()
     if (props.panelRole === 'menu') panelRef.value.querySelector<HTMLElement>('button:enabled')?.focus({ preventScroll: true })
   },
+  { flush: 'post', immediate: true },
+)
+
+watch(
+  () => [props.anchor, props.align, props.side, props.offset, props.matchWidth, props.constrainToSide],
+  () => {
+    if (props.open && panelRef.value) updatePosition()
+  },
   { flush: 'post' },
 )
 
-onBeforeUnmount(removeListeners)
+onBeforeUnmount(() => {
+  cancelRaf()
+  removeListeners()
+})
 </script>
 
 <template>
   <Teleport to="body">
     <Transition
       :css="false"
-      @enter="(el, done) => animateDropdownIn(el, done)"
-      @leave="(el, done) => animateDropdownOut(el, done)"
+      @before-enter="onBeforeEnter"
+      @enter="onEnter"
+      @leave="onLeave"
     >
       <div
         v-if="open"

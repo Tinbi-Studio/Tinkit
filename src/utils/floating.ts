@@ -25,6 +25,7 @@ export interface FloatingOptions {
   offset?: number
   padding?: number
   matchWidth?: boolean
+  constrainToSide?: boolean
 }
 
 export interface FloatingResult {
@@ -36,6 +37,7 @@ export interface FloatingResult {
 }
 
 const MIN_PANEL_HEIGHT = 120
+const MIN_CONSTRAINED_SIDE_HEIGHT = 180
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max)
@@ -65,10 +67,17 @@ export function computeFloatingPosition(
 
   const isVertical = placement === 'top' || placement === 'bottom'
   const viewportLimit = Math.max(viewport.height - padding * 2, MIN_PANEL_HEIGHT)
-  // Cap to the viewport, not to one side of the anchor. If the panel fits on
-  // screen at all, flip + clamp keeps it visible; capping to the smaller side
-  // produces a tiny, useless scroll window around the middle of the page.
-  const maxHeight = panel.height > viewportLimit ? viewportLimit : null
+  const availableSideSpace = isVertical
+    ? Math.max(placement === 'bottom' ? spaceBelow : spaceAbove, 0)
+    : viewportLimit
+  // Scrollable panels (e.g. UiSelect) can opt in to capping to the chosen side
+  // so they stay cleanly above/below the trigger without covering it, while
+  // fixed-layout panels (e.g. calendars) still cap to the full viewport.
+  const heightLimit =
+    options.constrainToSide && isVertical && availableSideSpace >= MIN_CONSTRAINED_SIDE_HEIGHT
+      ? Math.min(viewportLimit, availableSideSpace)
+      : viewportLimit
+  const maxHeight = panel.height > heightLimit ? heightLimit : null
   const effectiveHeight = Math.min(panel.height, maxHeight ?? panel.height)
   const width = options.matchWidth && isVertical ? anchor.width : null
   const effectiveWidth = width ?? panel.width

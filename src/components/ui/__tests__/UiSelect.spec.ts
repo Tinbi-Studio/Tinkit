@@ -2,8 +2,20 @@ import { describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import UiSelect from '@/components/ui/UiSelect.vue'
 
+const { enterSnapshots } = vi.hoisted(() => ({
+  enterSnapshots: [] as Array<{ top: string; left: string; width: string }>,
+}))
+
 vi.mock('@/utils/gsap', () => ({
-  animateDropdownIn: (_el: Element, done?: () => void) => done?.(),
+  animateDropdownIn: (el: Element, done?: () => void) => {
+    const htmlEl = el as HTMLElement
+    enterSnapshots.push({
+      top: htmlEl.style.top,
+      left: htmlEl.style.left,
+      width: htmlEl.style.width,
+    })
+    done?.()
+  },
   animateDropdownOut: (_el: Element, done?: () => void) => done?.(),
 }))
 
@@ -77,6 +89,50 @@ describe('UiSelect floating panel', () => {
 
     expect(wrapper.emitted('update:modelValue')?.[0]).toEqual(['Alpha'])
     expect(document.body.querySelector('[data-floating-panel="listbox"]')).toBeNull()
+
+    wrapper.unmount()
+  })
+
+  it('positions the floating panel synchronously before the enter animation starts', async () => {
+    enterSnapshots.length = 0
+    const wrapper = mount(UiSelect, {
+      props: {
+        modelValue: 'vue',
+        options: [
+          { label: 'Vue 3', value: 'vue', description: 'Composition API' },
+          { label: 'React', value: 'react', description: 'Server Components' },
+        ],
+        searchable: true,
+        pageSize: 5,
+      },
+      global: {
+        stubs: { transition: false },
+      },
+      attachTo: document.body,
+    })
+
+    const trigger = wrapper.get('[role="combobox"]').element as HTMLElement
+    vi.spyOn(trigger, 'getBoundingClientRect').mockReturnValue({
+      top: 240,
+      left: 160,
+      right: 480,
+      bottom: 282,
+      width: 320,
+      height: 42,
+      x: 160,
+      y: 240,
+      toJSON: () => ({}),
+    } as DOMRect)
+
+    await wrapper.get('[role="combobox"]').trigger('click')
+    await flush()
+
+    expect(enterSnapshots).toHaveLength(1)
+    expect(enterSnapshots[0]).toEqual({
+      top: '288px',
+      left: '160px',
+      width: '320px',
+    })
 
     wrapper.unmount()
   })

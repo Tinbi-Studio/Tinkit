@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch, useId } from 'vue'
+import { ref, computed, watch, useId, onBeforeUnmount } from 'vue'
 import {
   ChevronDown,
   X,
@@ -70,6 +70,16 @@ const isOpen = ref(false)
 const searchQuery = ref('')
 const currentPage = ref(1)
 const activeIndex = ref(-1)
+let focusTimer: ReturnType<typeof setTimeout> | null = null
+
+function clearFocusTimer() {
+  if (focusTimer !== null) {
+    clearTimeout(focusTimer)
+    focusTimer = null
+  }
+}
+
+onBeforeUnmount(clearFocusTimer)
 
 // Normalize options to SelectOption objects
 const normalizedOptions = computed<SelectOption[]>(() => {
@@ -159,7 +169,7 @@ function selectOption(opt: SelectOption) {
     emit('update:modelValue', opt.value)
     emit('change', opt.value)
     closeDropdown()
-    triggerRef.value?.focus()
+    triggerRef.value?.focus({ preventScroll: true })
   }
 }
 
@@ -193,12 +203,15 @@ function toggleDropdown() {
     activeIndex.value = paginatedOptions.value.findIndex(opt => !opt.disabled && isOptionSelected(opt))
   }
   emit('open')
-  setTimeout(() => {
-    searchInputRef.value?.focus()
+  clearFocusTimer()
+  focusTimer = setTimeout(() => {
+    focusTimer = null
+    if (isOpen.value) searchInputRef.value?.focus({ preventScroll: true })
   }, 50)
 }
 
 function closeDropdown() {
+  clearFocusTimer()
   if (!isOpen.value) return
   isOpen.value = false
   searchQuery.value = ''
@@ -417,6 +430,7 @@ const sizeClasses = computed(() => {
       :anchor="triggerRef"
       :offset="6"
       match-width
+      constrain-to-side
       :id="listId"
       panel-role="listbox"
       aria-label="Pilihan"

@@ -259,6 +259,7 @@ function closeDropdown() {
       :anchor="triggerRef"
       :offset="6"
       match-width
+      constrain-to-side
       panel-role="listbox"
       aria-label="Pilih tag"
       panel-class="max-h-60 overflow-y-auto rounded-panel border border-[var(--border)] bg-[var(--surface-overlay)] p-1.5 shadow-xl"

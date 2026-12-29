@@ -84,4 +84,17 @@ describe('computeFloatingPosition', () => {
       placement: 'right',
     })
   })
+
+  it('constrains scrollable panels to the chosen side so they never overlap the anchor', () => {
+    const result = computeFloatingPosition(
+      { top: 340, left: 120, width: 300, height: 42 },
+      { width: 300, height: 360 },
+      { width: 1000, height: 720 },
+      { matchWidth: true, constrainToSide: true },
+    )
+    expect(result.placement).toBe('top')
+    expect(result.maxHeight).toBe(326)
+    expect(result.top).toBe(8)
+    expect(result.top + (result.maxHeight ?? 0)).toBeLessThanOrEqual(340 - 6)
+  })
 })
